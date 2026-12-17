@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="darkreader-lock">
 <title>EasyStudy – Appunti online per studenti, gratis e anche offline</title>
-<link rel="canonical" href="https://smartwebtools.dev/easystudy/">
 <meta name="description" content="EasyStudy è l'app gratuita per prendere appunti a scuola: ogni appunto finisce da solo nella cartella della materia giusta. Correttore ortografico, dettatura, immagini, disegno, ricerca e download in DOCX, PDF o TXT. Funziona anche offline.">
 <meta name="keywords" content="appunti, app appunti, prendere appunti, appunti online, appunti scuola, studenti, quaderno digitale, note, studio, EasyStudy, Easy Study, Easyboard, Smart Web Tools">
 <meta name="application-name" content="EasyStudy">
@@ -246,6 +245,38 @@ canvas.ink,canvas.live{position:absolute;left:0;top:0;pointer-events:none}
 .accents button.on{outline:3px solid var(--text);outline-offset:2px}
 .menu .msub{margin-left:auto;color:var(--muted);font-size:13px;font-weight:600}
 .menu button.disabled{opacity:.6;cursor:default}
+
+/* ---------- modalità esame ---------- */
+.btn.exam-btn{background:#ea580c;box-shadow:0 4px 14px rgba(234,88,12,.32);white-space:nowrap}
+.btn.exam-btn:hover{background:#c2410c}
+#exam{position:fixed;inset:0;z-index:85;background:var(--bg);display:flex;flex-direction:column}
+.ex-top{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:10px 14px;background:var(--side);border-bottom:1px solid var(--line)}
+.ex-top .ex-left{display:flex;align-items:center;gap:8px}
+.ex-top .ex-right{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.ex-title{display:flex;align-items:center;gap:8px;font-weight:700;color:#ea580c;white-space:nowrap}
+:root:not([data-theme="light"]) .ex-title{color:#ffb27a}
+.ex-unsaved{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.ex-unsaved:before{content:"";width:8px;height:8px;border-radius:50%;background:#f59e0b}
+.ex-scroll{flex:1;overflow:auto;padding:28px 20px 80px}
+.ex-wrap{width:min(800px,100%)!important}
+#exPaper{min-height:calc(100vh - 150px)}
+.forgot{display:inline-block;margin-top:12px;border:0;background:none;color:#2f6fed;font-weight:600;font-size:13.5px;padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+:root:not([data-theme="light"]) .forgot{color:#8fb2ff}
+.mathq{font-size:26px;font-weight:750;text-align:center;margin:8px 0 16px;color:var(--text)}
+.pinrow{display:flex;flex-direction:column;gap:10px}
+.keys{width:100%;border-collapse:collapse}
+.keys td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14.5px}
+.keys tr:last-child td{border-bottom:0}
+.keys td:first-child{white-space:nowrap;width:1%;padding-right:16px}
+kbd{display:inline-block;min-width:24px;text-align:center;padding:3px 7px;border-radius:7px;border:1px solid var(--line);border-bottom-width:3px;background:var(--panel2);font:600 12.5px/1.2 "Segoe UI",system-ui,sans-serif;margin:1px 0}
+@media (max-width:860px){
+  .page-head .exam-btn span{display:none}
+  .page-head .exam-btn{padding:10px 12px}
+  .ex-top{grid-template-columns:auto 1fr auto}
+  .ex-title span{display:none}
+  .ex-scroll{padding:12px 8px 60px}
+  #exPaper{padding:24px 20px 40px}
+}
 </style>
 </head>
 <body>
@@ -296,6 +327,14 @@ canvas.ink,canvas.live{position:absolute;left:0;top:0;pointer-events:none}
 </main>
 <div id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hidden"></button></div>
 <div id="exportBox"></div>
+<div id="exam" class="hidden">
+  <div class="ex-top">
+    <div class="ex-left"><button class="btn ghost small" id="exExit"></button></div>
+    <div class="ex-title" id="exTitle"></div>
+    <div class="ex-right"><span class="ex-unsaved hidden" id="exUnsaved"></span><button class="iconbtn" id="exFull"></button><button class="btn" id="exSave"></button></div>
+  </div>
+  <div class="ex-scroll"><div class="paper-wrap ex-wrap"><div class="paper" id="exPaper" spellcheck="false" autocorrect="off" autocapitalize="sentences"></div></div></div>
+</div>
 <input type="file" id="importFile" accept=".json,application/json" class="hidden">
 <input type="file" id="imgFile" accept="image/*" class="hidden">
 
@@ -344,7 +383,10 @@ const IC = {
   image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
   mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>',
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7v.5"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
-  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
+  globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  expand:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  exit:'<path d="M15 4h4v16h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/>',
+  keyboard:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>'
 };
 const ico = (n, extra='') => `<svg class="i" viewBox="0 0 24 24" ${extra}>${IC[n]}</svg>`;
 const LOGO_SVG = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="49" width="40" height="11" rx="3" fill="#ffe9d6"/><path d="M20 52h34M20 56h34" stroke="#f3c9a6" stroke-width="1.5"/><rect x="12" y="4" width="44" height="50" rx="6" fill="#f97316"/><rect x="12" y="4" width="10" height="50" rx="5" fill="#c2410c"/><text x="39" y="41" font-family="Segoe UI,Arial,sans-serif" font-size="31" font-weight="900" fill="#fff" text-anchor="middle">S</text></svg>`;
@@ -1088,11 +1130,12 @@ function renderHome(keepInput){
   const v = $("#view-home");
   if (!keepInput || !v.querySelector("#homeSearch")){
     v.innerHTML = `<div class="page">
-      <div class="page-head">${burger()}<h1>${esc(t("home"))}</h1></div>
+      <div class="page-head">${burger()}<h1>${esc(t("home"))}</h1><div class="spacer"></div><button class="btn exam-btn" id="homeExam" title="${esc(t("examMode"))}">${ico("lock")}<span>${esc(t("examMode"))}</span></button></div>
       <button class="btn big" id="homeNew" title="${esc(t("shortcut"))}">${ico("plus")}${esc(t("newNote"))}</button>
       <div class="search">${ico("search")}<input id="homeSearch" type="search" autocomplete="off" placeholder="${esc(t("searchAll"))}"></div>
       <div class="sec-title" id="homeSec"></div><div id="homeList"></div></div>`;
     v.querySelector("#homeNew").onclick = () => newNote(null);
+    v.querySelector("#homeExam").onclick = () => examStart();
     const inp = v.querySelector("#homeSearch");
     inp.value = state.homeQ;
     inp.addEventListener("input", () => { state.homeQ = inp.value; state.sel = 0; renderHomeList(); });
@@ -1217,7 +1260,7 @@ function renderSettings(){
 }
 function applyTheme(){ document.documentElement.dataset.theme = S.theme; if (state.view==="editor") redrawInk(); if (typeof updateColorBar==="function") updateColorBar(); }
 function applyAccent(){ const a = ACCENTS[S.accent] || ACCENTS.orange, st = document.documentElement.style; st.setProperty("--blue", a[0]); st.setProperty("--blue-h", a[1]); st.setProperty("--acc-rgb", a[2]); st.setProperty("--acc-l", a[3]); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = a[0]; }
-function applyLang(){ document.documentElement.lang = S.lang; setupEditorLabels(); }
+function applyLang(){ document.documentElement.lang = S.lang; setupEditorLabels(); if (typeof examLabels==="function") examLabels(); }
 
 $("#importFile").onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
@@ -1646,7 +1689,8 @@ $("#edMore").onclick = (e) => {
       {label:"TXT", icon:"file", action:()=>downloadCurrent("txt")}]},
     {sep:true},
     {label:t("otherTools"), icon:"tools", sub:[{label:t("goEasyboard"), icon:"board", action:()=>window.open(EASYBOARD_URL, "_blank", "noopener")}]},
-    {label:t("guide"), icon:"help", action:showGuide}
+    {label:t("guide"), icon:"help", action:showGuide},
+    {label:t("keysGuide"), icon:"keyboard", action:showKeys}
   ]);
 };
 
@@ -2019,6 +2063,235 @@ function showWelcome(){
   const old = $("#welcome"); if (old) old.remove();
   render(); document.body.appendChild(w);
 }
+/* =====================================================================
+   MODALITÀ ESAME e COMANDI DA TASTIERA
+   ===================================================================== */
+const T3 = {
+it:{examMode:"Modalità esame",examInfo:"La modalità esame ti dà una pagina di scrittura a tutto schermo, perfetta per un tema o una verifica. Finché è attiva non puoi aprire gli altri appunti né le materie: puoi solo scrivere e salvare il testo in PDF, da mandare poi via email al professore.",examInfo2:"Per uscire servirà il PIN che scegli adesso.",
+continueBtn:"Continua",examPinTitle:"Scegli un PIN",examPinText:"Ti servirà per uscire dalla modalità esame. Usa almeno 4 cifre e non dimenticarlo.",examPin:"PIN",examPin2:"Ripeti il PIN",examPinShort:"Il PIN deve avere almeno 4 cifre (solo numeri).",examPinMismatch:"I due PIN non coincidono.",
+examOpen:"Apri",examExit:"Esci",examExitTitle:"Esci dalla modalità esame",examExitText:"Inserisci il PIN per uscire.",examWrongPin:"PIN sbagliato. Riprova.",examForgot:"Ho dimenticato il PIN",
+examMathTitle:"Domanda di matematica",examMathText:"Rispondi correttamente per uscire senza PIN.",examAnswer:"La tua risposta",examCheck:"Conferma",examWrongAns:"Risposta sbagliata. Ecco un'altra domanda.",
+examQ:"Quanto fa {q}?",examQx:"Trova x:  {q}",examPct:"Quanto è il {p}% di {n}?",examSavePdf:"Salva PDF",examSaved:"PDF salvato",examPh:"Scrivi qui il tuo tema…",
+examUnsavedTitle:"Testo non salvato",examUnsaved:"Non hai salvato il testo in PDF. Se esci, verrà cancellato.",examSaveExit:"Salva PDF ed esci",examExitNoSave:"Esci senza salvare",examFull:"Schermo intero",examFile:"Esame",examEnded:"Modalità esame chiusa",examEmpty:"Non c'è ancora testo da salvare.",
+keysGuide:"Guida ai comandi da tastiera",keysIntro:"Su Mac usa ⌘ al posto di Ctrl.",kEnter:"Invio",kDel:"Canc",
+k_new:"Nuovo appunto",k_save:"Salva l'appunto",k_find:"Cerca: nella Home in tutti gli appunti, dentro una materia solo in quella, dentro un appunto nel testo",k_nav:"Scegli un risultato della ricerca",k_open:"Apri il risultato evidenziato",k_bold:"Grassetto",k_italic:"Corsivo",k_under:"Sottolineato",k_undo:"Annulla l'ultima modifica (in modalità disegno, l'ultimo tratto)",k_redo:"Ripeti",k_delimg:"Elimina l'immagine selezionata",k_esc:"Chiudi menu e finestre, esci dalla modalità disegno",k_right:"Su una parola sottolineata in rosso: Correggi",k_exam:"In modalità esame: salva il testo in PDF",kRight:"Tasto destro"},
+en:{examMode:"Exam mode",examInfo:"Exam mode gives you a full-screen writing page, perfect for an essay or a test. While it is on you can't open your other notes or subjects: you can only write and save the text as a PDF, to email to your teacher afterwards.",examInfo2:"To leave it you'll need the PIN you choose now.",
+continueBtn:"Continue",examPinTitle:"Choose a PIN",examPinText:"You'll need it to leave exam mode. Use at least 4 digits and don't forget it.",examPin:"PIN",examPin2:"Repeat the PIN",examPinShort:"The PIN must have at least 4 digits (numbers only).",examPinMismatch:"The two PINs don't match.",
+examOpen:"Open",examExit:"Exit",examExitTitle:"Leave exam mode",examExitText:"Enter the PIN to leave.",examWrongPin:"Wrong PIN. Try again.",examForgot:"I forgot the PIN",
+examMathTitle:"Maths question",examMathText:"Answer correctly to leave without the PIN.",examAnswer:"Your answer",examCheck:"Confirm",examWrongAns:"Wrong answer. Here's another question.",
+examQ:"What is {q}?",examQx:"Find x:  {q}",examPct:"What is {p}% of {n}?",examSavePdf:"Save PDF",examSaved:"PDF saved",examPh:"Write your essay here…",
+examUnsavedTitle:"Text not saved",examUnsaved:"You haven't saved the text as a PDF. If you leave, it will be deleted.",examSaveExit:"Save PDF and exit",examExitNoSave:"Exit without saving",examFull:"Full screen",examFile:"Exam",examEnded:"Exam mode closed",examEmpty:"There's no text to save yet.",
+keysGuide:"Keyboard shortcuts",keysIntro:"On a Mac use ⌘ instead of Ctrl.",kEnter:"Enter",kDel:"Delete",
+k_new:"New note",k_save:"Save the note",k_find:"Search: on the Home page in all notes, inside a subject only there, inside a note in its text",k_nav:"Choose a search result",k_open:"Open the highlighted result",k_bold:"Bold",k_italic:"Italic",k_under:"Underline",k_undo:"Undo the last change (in drawing mode, the last stroke)",k_redo:"Redo",k_delimg:"Delete the selected image",k_esc:"Close menus and windows, leave drawing mode",k_right:"On a word underlined in red: Correct",k_exam:"In exam mode: save the text as a PDF",kRight:"Right-click"},
+fr:{examMode:"Mode examen",examInfo:"Le mode examen t'offre une page d'écriture en plein écran, parfaite pour une rédaction ou un contrôle. Tant qu'il est actif, tu ne peux pas ouvrir tes autres notes ni les matières : tu peux seulement écrire et enregistrer le texte en PDF, à envoyer ensuite par e-mail au professeur.",examInfo2:"Pour en sortir, il faudra le code PIN que tu choisis maintenant.",
+continueBtn:"Continuer",examPinTitle:"Choisis un code PIN",examPinText:"Il te servira pour sortir du mode examen. Utilise au moins 4 chiffres et ne l'oublie pas.",examPin:"PIN",examPin2:"Répète le PIN",examPinShort:"Le PIN doit avoir au moins 4 chiffres (uniquement des nombres).",examPinMismatch:"Les deux PIN ne correspondent pas.",
+examOpen:"Ouvrir",examExit:"Quitter",examExitTitle:"Quitter le mode examen",examExitText:"Saisis le PIN pour sortir.",examWrongPin:"PIN incorrect. Réessaie.",examForgot:"J'ai oublié le PIN",
+examMathTitle:"Question de maths",examMathText:"Réponds correctement pour sortir sans le PIN.",examAnswer:"Ta réponse",examCheck:"Valider",examWrongAns:"Mauvaise réponse. Voici une autre question.",
+examQ:"Combien font {q} ?",examQx:"Trouve x :  {q}",examPct:"Combien font {p} % de {n} ?",examSavePdf:"Enregistrer en PDF",examSaved:"PDF enregistré",examPh:"Écris ta rédaction ici…",
+examUnsavedTitle:"Texte non enregistré",examUnsaved:"Tu n'as pas enregistré le texte en PDF. Si tu sors, il sera effacé.",examSaveExit:"Enregistrer en PDF et quitter",examExitNoSave:"Quitter sans enregistrer",examFull:"Plein écran",examFile:"Examen",examEnded:"Mode examen fermé",examEmpty:"Il n'y a pas encore de texte à enregistrer.",
+keysGuide:"Raccourcis clavier",keysIntro:"Sur Mac, utilise ⌘ à la place de Ctrl.",kEnter:"Entrée",kDel:"Suppr",
+k_new:"Nouvelle note",k_save:"Enregistrer la note",k_find:"Rechercher : dans l'accueil dans toutes les notes, dans une matière seulement dans celle-ci, dans une note dans son texte",k_nav:"Choisir un résultat de recherche",k_open:"Ouvrir le résultat en surbrillance",k_bold:"Gras",k_italic:"Italique",k_under:"Souligné",k_undo:"Annuler la dernière modification (en mode dessin, le dernier trait)",k_redo:"Rétablir",k_delimg:"Supprimer l'image sélectionnée",k_esc:"Fermer les menus et les fenêtres, quitter le mode dessin",k_right:"Sur un mot souligné en rouge : Corriger",k_exam:"En mode examen : enregistrer le texte en PDF",kRight:"Clic droit"},
+de:{examMode:"Prüfungsmodus",examInfo:"Der Prüfungsmodus gibt dir eine Schreibseite im Vollbild, perfekt für einen Aufsatz oder eine Klassenarbeit. Solange er aktiv ist, kannst du deine anderen Notizen und Fächer nicht öffnen: Du kannst nur schreiben und den Text als PDF speichern, um ihn danach per E-Mail an die Lehrkraft zu schicken.",examInfo2:"Zum Verlassen brauchst du die PIN, die du jetzt wählst.",
+continueBtn:"Weiter",examPinTitle:"Wähle eine PIN",examPinText:"Du brauchst sie, um den Prüfungsmodus zu verlassen. Verwende mindestens 4 Ziffern und vergiss sie nicht.",examPin:"PIN",examPin2:"PIN wiederholen",examPinShort:"Die PIN muss mindestens 4 Ziffern haben (nur Zahlen).",examPinMismatch:"Die beiden PINs stimmen nicht überein.",
+examOpen:"Öffnen",examExit:"Beenden",examExitTitle:"Prüfungsmodus verlassen",examExitText:"Gib die PIN ein, um ihn zu verlassen.",examWrongPin:"Falsche PIN. Versuch es noch einmal.",examForgot:"Ich habe die PIN vergessen",
+examMathTitle:"Matheaufgabe",examMathText:"Antworte richtig, um ohne PIN herauszukommen.",examAnswer:"Deine Antwort",examCheck:"Bestätigen",examWrongAns:"Falsche Antwort. Hier ist eine andere Aufgabe.",
+examQ:"Wie viel ist {q}?",examQx:"Finde x:  {q}",examPct:"Wie viel sind {p} % von {n}?",examSavePdf:"Als PDF speichern",examSaved:"PDF gespeichert",examPh:"Schreib hier deinen Aufsatz…",
+examUnsavedTitle:"Text nicht gespeichert",examUnsaved:"Du hast den Text nicht als PDF gespeichert. Wenn du den Modus verlässt, wird er gelöscht.",examSaveExit:"Als PDF speichern und beenden",examExitNoSave:"Ohne Speichern beenden",examFull:"Vollbild",examFile:"Pruefung",examEnded:"Prüfungsmodus beendet",examEmpty:"Es gibt noch keinen Text zum Speichern.",
+keysGuide:"Tastenkürzel",keysIntro:"Auf dem Mac verwendest du ⌘ statt Strg.",kEnter:"Enter",kDel:"Entf",
+k_new:"Neue Notiz",k_save:"Notiz speichern",k_find:"Suchen: auf der Startseite in allen Notizen, in einem Fach nur dort, in einer Notiz im Text",k_nav:"Ein Suchergebnis auswählen",k_open:"Das markierte Ergebnis öffnen",k_bold:"Fett",k_italic:"Kursiv",k_under:"Unterstrichen",k_undo:"Letzte Änderung rückgängig machen (im Zeichenmodus den letzten Strich)",k_redo:"Wiederholen",k_delimg:"Ausgewähltes Bild löschen",k_esc:"Menüs und Fenster schließen, Zeichenmodus verlassen",k_right:"Auf einem rot unterstrichenen Wort: Korrigieren",k_exam:"Im Prüfungsmodus: Text als PDF speichern",kRight:"Rechtsklick"},
+es:{examMode:"Modo examen",examInfo:"El modo examen te da una página de escritura a pantalla completa, perfecta para una redacción o un examen. Mientras está activo no puedes abrir tus otros apuntes ni las asignaturas: solo puedes escribir y guardar el texto en PDF, para enviarlo luego por correo al profesor.",examInfo2:"Para salir necesitarás el PIN que elijas ahora.",
+continueBtn:"Continuar",examPinTitle:"Elige un PIN",examPinText:"Lo necesitarás para salir del modo examen. Usa al menos 4 cifras y no lo olvides.",examPin:"PIN",examPin2:"Repite el PIN",examPinShort:"El PIN debe tener al menos 4 cifras (solo números).",examPinMismatch:"Los dos PIN no coinciden.",
+examOpen:"Abrir",examExit:"Salir",examExitTitle:"Salir del modo examen",examExitText:"Introduce el PIN para salir.",examWrongPin:"PIN incorrecto. Inténtalo de nuevo.",examForgot:"He olvidado el PIN",
+examMathTitle:"Pregunta de matemáticas",examMathText:"Responde correctamente para salir sin el PIN.",examAnswer:"Tu respuesta",examCheck:"Confirmar",examWrongAns:"Respuesta incorrecta. Aquí tienes otra pregunta.",
+examQ:"¿Cuánto es {q}?",examQx:"Halla x:  {q}",examPct:"¿Cuánto es el {p} % de {n}?",examSavePdf:"Guardar PDF",examSaved:"PDF guardado",examPh:"Escribe aquí tu redacción…",
+examUnsavedTitle:"Texto sin guardar",examUnsaved:"No has guardado el texto en PDF. Si sales, se borrará.",examSaveExit:"Guardar PDF y salir",examExitNoSave:"Salir sin guardar",examFull:"Pantalla completa",examFile:"Examen",examEnded:"Modo examen cerrado",examEmpty:"Todavía no hay texto que guardar.",
+keysGuide:"Atajos de teclado",keysIntro:"En Mac usa ⌘ en lugar de Ctrl.",kEnter:"Intro",kDel:"Supr",
+k_new:"Nuevo apunte",k_save:"Guardar el apunte",k_find:"Buscar: en Inicio en todos los apuntes, dentro de una asignatura solo en ella, dentro de un apunte en su texto",k_nav:"Elegir un resultado de la búsqueda",k_open:"Abrir el resultado resaltado",k_bold:"Negrita",k_italic:"Cursiva",k_under:"Subrayado",k_undo:"Deshacer el último cambio (en modo dibujo, el último trazo)",k_redo:"Rehacer",k_delimg:"Eliminar la imagen seleccionada",k_esc:"Cerrar menús y ventanas, salir del modo dibujo",k_right:"Sobre una palabra subrayada en rojo: Corregir",k_exam:"En modo examen: guardar el texto en PDF",kRight:"Clic derecho"}
+};
+Object.keys(T3).forEach(l => Object.assign(T[l], T3[l]));
+
+/* ---- guida ai comandi da tastiera ---- */
+function showKeys(){
+  const C = S.lang==="de" ? "Strg" : "Ctrl", kb = (...k) => k.map(x=>`<kbd>${esc(x)}</kbd>`).join(" + "), or = (...a) => a.join(` <span style="color:var(--muted)">/</span> `);
+  const rows = [
+    [or(kb(C,"N"), kb("Alt","N")), t("k_new")],
+    [or(kb(C,t("kEnter")), kb(C,"S")), t("k_save")],
+    [kb(C,"F"), t("k_find")],
+    [or(kb("↑"), kb("↓")), t("k_nav")],
+    [kb(t("kEnter")), t("k_open")],
+    [kb(C,"B"), t("k_bold")],
+    [kb(C,"I"), t("k_italic")],
+    [kb(C,"U"), t("k_under")],
+    [kb(C,"Z"), t("k_undo")],
+    [kb(C,"Y"), t("k_redo")],
+    [or(kb(t("kDel")), kb("⌫")), t("k_delimg")],
+    [kb("Esc"), t("k_esc")],
+    [kb(t("kRight")), t("k_right")],
+    [or(kb(C,t("kEnter")), kb(C,"S")), t("k_exam")]
+  ];
+  dialog({title:t("keysGuide"), wide:true, html:`<p>${esc(t("keysIntro"))}</p><table class="keys">${rows.map(([k,d])=>`<tr><td>${k}</td><td>${esc(d)}</td></tr>`).join("")}</table>`, buttons:[{label:t("close")}]});
+}
+
+/* ---- modalità esame ---- */
+const EXKEY = "easystudy-exam";
+const exEl = $("#exam"), exPaper = $("#exPaper");
+let EX = null, exSaveTimer = null;
+function exLoad(){ try { const v = JSON.parse(localStorage.getItem(EXKEY) || "null"); return v && v.on ? v : null; } catch (e) { return null; } }
+function exStore(){ try { if (EX) localStorage.setItem(EXKEY, JSON.stringify(EX)); else localStorage.removeItem(EXKEY); } catch (e) {} }
+function pinHash(pin){ let h = 0x811c9dc5; const s = "easystudy-exam:" + pin; for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16); }
+const examText = () => (exPaper.innerText || "").replace(/\u200B/g, "");
+function examLabels(){
+  $("#exExit").innerHTML = ico("exit") + `<span>${esc(t("examExit"))}</span>`;
+  $("#exTitle").innerHTML = ico("lock") + `<span>${esc(t("examMode"))}</span>`;
+  $("#exSave").innerHTML = ico("save") + `<span>${esc(t("examSavePdf"))}</span>`; $("#exSave").title = (S.lang==="de"?"Strg":"Ctrl") + "+" + t("kEnter");
+  $("#exFull").innerHTML = ico("expand"); $("#exFull").title = t("examFull");
+  $("#exUnsaved").textContent = t("unsaved");
+  exPaper.dataset.ph = t("examPh");
+}
+function examUpdateUI(){
+  $("#exUnsaved").classList.toggle("hidden", !EX || EX.saved || !examText().trim());
+  $("#exFull").classList.toggle("hidden", !!document.fullscreenElement || !document.documentElement.requestFullscreen);
+}
+function goFullscreen(){ try { const r = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (r && r.catch) r.catch(()=>{}); } catch (e) {} }
+function examShow(){
+  closeMenu(); closeDialog(); hideToast(); document.body.classList.remove("side-open");
+  const w = $("#welcome"); if (w) w.remove();
+  examLabels();
+  exPaper.style.fontSize = S.fontSize + "px"; exPaper.style.fontFamily = fontCss(S.font || "Arial");
+  try { exPaper.contentEditable = "plaintext-only"; } catch (e) {}
+  if (exPaper.contentEditable !== "plaintext-only") exPaper.contentEditable = "true";
+  exPaper.textContent = EX.text || "";
+  exEl.classList.remove("hidden"); examUpdateUI();
+  setTimeout(() => exPaper.focus(), 50);
+}
+async function examStart(){
+  if (state.view==="editor"){ await go("home"); if (state.view==="editor") return; }
+  dialog({title:t("examMode"), html:`<p>${esc(t("examInfo"))}</p><p class="hint">${esc(t("examInfo2"))}</p>`,
+    buttons:[{label:t("cancel"), cls:"ghost"}, {label:t("continueBtn"), onClick:()=>{ setTimeout(examPinDialog, 0); }}]});
+}
+function examPinDialog(){
+  dialog({title:t("examPinTitle"), html:`<p>${esc(t("examPinText"))}</p><div class="pinrow"><input class="field" id="exPin1" type="password" inputmode="numeric" autocomplete="off" placeholder="${esc(t("examPin"))}"><input class="field" id="exPin2" type="password" inputmode="numeric" autocomplete="off" placeholder="${esc(t("examPin2"))}"></div><p class="err hidden" id="exPinErr"></p>`,
+    buttons:[{label:t("cancel"), cls:"ghost"}, {label:t("examOpen"), onClick:(ov)=>{
+      const a = ov.querySelector("#exPin1").value.trim(), b = ov.querySelector("#exPin2").value.trim(), er = ov.querySelector("#exPinErr");
+      const fail = (m) => { er.textContent = m; er.classList.remove("hidden"); return false; };
+      if (!/^\d{4,}$/.test(a)) return fail(t("examPinShort"));
+      if (a !== b) return fail(t("examPinMismatch"));
+      goFullscreen(); // deve partire subito dal clic
+      EX = {on:true, pin:pinHash(a), text:"", saved:true, started:Date.now()}; exStore();
+      setTimeout(examShow, 0);
+    }}],
+    onOpen:(ov)=>{ const p1 = ov.querySelector("#exPin1"), p2 = ov.querySelector("#exPin2"), ok = ov.querySelectorAll(".dbtns .btn")[1];
+      p1.addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); p2.focus(); } });
+      p2.addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); ok.click(); } }); }});
+}
+function examRestore(){ EX = exLoad(); if (!EX) return false; examShow(); return true; }
+exPaper.addEventListener("input", () => {
+  if (!EX) return; EX.saved = false; examUpdateUI();
+  clearTimeout(exSaveTimer); exSaveTimer = setTimeout(() => { if (EX){ EX.text = examText(); exStore(); } }, 400);
+});
+exPaper.addEventListener("paste", e => {
+  e.preventDefault(); const txt = (e.clipboardData || window.clipboardData).getData("text/plain");
+  if (txt) document.execCommand("insertText", false, txt);
+});
+exPaper.addEventListener("drop", e => e.preventDefault());
+async function examSavePdf(){
+  if (!EX) return false;
+  const txt = examText();
+  if (!txt.trim()){ toast(t("examEmpty")); return false; }
+  toast(t("preparing"), null, null, 20000);
+  try {
+    const first = (txt.split("\n").find(l => l.trim()) || "").trim().slice(0, 60);
+    const d = new Date(), stamp = `${String(d.getDate()).padStart(2,"0")}-${String(d.getMonth()+1).padStart(2,"0")}-${d.getFullYear()}`;
+    const blob = await makePdf({html:esc(txt), strokes:[], baseSize:S.fontSize, baseFont:S.font || "Arial"});
+    downloadBlob(blob, fileSafe(first ? `${t("examFile")} - ${first}` : `${t("examFile")} ${stamp}`) + ".pdf");
+    EX.text = txt; EX.saved = true; exStore(); examUpdateUI();
+    savedBanner(t("examSaved"), 1500);
+    return true;
+  } catch (e) { console.error(e); toast("⚠ " + e.message); return false; }
+}
+function examClose(){
+  EX = null; exStore(); clearTimeout(exSaveTimer);
+  exPaper.textContent = ""; exEl.classList.add("hidden");
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+  if (state.view==="home") renderHome();
+  toast(t("examEnded"));
+}
+function examUnlocked(){
+  EX.text = examText(); exStore();
+  if (EX.saved || !EX.text.trim()){ examClose(); return; }
+  dialog({title:t("examUnsavedTitle"), html:`<p>${esc(t("examUnsaved"))}</p>`,
+    buttons:[{label:t("cancel"), cls:"ghost"}, {label:t("examExitNoSave"), cls:"danger", onClick:()=>{ examClose(); }},
+             {label:t("examSaveExit"), onClick:async()=>{ if (await examSavePdf()) examClose(); }}]});
+}
+function examExitDialog(){
+  dialog({title:t("examExitTitle"), html:`<p>${esc(t("examExitText"))}</p><input class="field" id="exPinOut" type="password" inputmode="numeric" autocomplete="off" placeholder="${esc(t("examPin"))}"><p class="err hidden" id="exOutErr"></p><button class="forgot" id="exForgot">${esc(t("examForgot"))}</button>`,
+    buttons:[{label:t("cancel"), cls:"ghost"}, {label:t("examExit"), onClick:(ov)=>{
+      const v = ov.querySelector("#exPinOut").value.trim(), er = ov.querySelector("#exOutErr");
+      if (!EX || pinHash(v) !== EX.pin){ er.textContent = t("examWrongPin"); er.classList.remove("hidden"); ov.querySelector("#exPinOut").select(); return false; }
+      setTimeout(examUnlocked, 0);
+    }}],
+    onOpen:(ov)=>{ ov.querySelector("#exPinOut").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); ov.querySelectorAll(".dbtns .btn")[1].click(); } });
+      ov.querySelector("#exForgot").onclick = () => setTimeout(examMathDialog, 0); }});
+}
+/* domanda di matematica a caso, di livello casuale */
+function mathQuestion(){
+  const r = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const kinds = [
+    () => { const a=r(10,999), b=r(10,999); return {q:t("examQ",{q:`${a} + ${b}`}), a:a+b}; },
+    () => { const a=r(50,999), b=r(10,a); return {q:t("examQ",{q:`${a} − ${b}`}), a:a-b}; },
+    () => { const a=r(2,99), b=r(2,a>12?12:99); return {q:t("examQ",{q:`${a} × ${b}`}), a:a*b}; },
+    () => { const b=r(2,15), c=r(2,30); return {q:t("examQ",{q:`${b*c} ÷ ${b}`}), a:c}; },
+    () => { const a=r(2,20); return {q:t("examQ",{q:`${a}²`}), a:a*a}; },
+    () => { const a=r(2,6), e=a<4?r(3,5):3; return {q:t("examQ",{q:`${a}${["","","²","³","⁴","⁵"][e]}`}), a:a**e}; },
+    () => { const a=r(2,25); return {q:t("examQ",{q:`√${a*a}`}), a:a}; },
+    () => { const a=r(2,20), b=r(2,12), c=r(2,12); return {q:t("examQ",{q:`${a} + ${b} × ${c}`}), a:a+b*c}; },
+    () => { const a=r(2,12), b=r(2,12), c=r(1,20); return {q:t("examQ",{q:`(${a} + ${c}) × ${b}`}), a:(a+c)*b}; },
+    () => { const x=r(-10,15), a=r(2,9), b=r(1,30); return {q:t("examQx",{q:`${a}x + ${b} = ${a*x+b}`}), a:x}; },
+    () => { const x=r(2,20), b=r(1,40); return {q:t("examQx",{q:`x − ${b} = ${x-b}`}), a:x}; },
+    () => { const p=[5,10,20,25,50,75][r(0,5)], n=r(1,40)*20; return {q:t("examPct",{p, n}), a:p*n/100}; },
+    () => { const a=r(-20,20), b=r(-20,20); return {q:t("examQ",{q:`(${a}) + (${b})`}), a:a+b}; },
+    () => { const a=r(-12,12), b=r(-12,12); return {q:t("examQ",{q:`(${a}) × (${b})`}), a:a*b}; },
+    () => { const d=[2,4,5,10][r(0,3)], n=r(1,d*3); return {q:t("examQ",{q:`${n}/${d}`}), a:n/d}; }
+  ];
+  return kinds[r(0, kinds.length-1)]();
+}
+function examMathDialog(){
+  const Q = mathQuestion();
+  dialog({title:t("examMathTitle"), html:`<p>${esc(t("examMathText"))}</p><div class="mathq">${esc(Q.q)}</div><input class="field" id="exAns" inputmode="decimal" autocomplete="off" placeholder="${esc(t("examAnswer"))}">`,
+    buttons:[{label:t("cancel"), cls:"ghost"}, {label:t("examCheck"), onClick:(ov)=>{
+      const raw = ov.querySelector("#exAns").value.trim().replace(/\s/g,"").replace(",", ".").replace(/^[−–]/, "-");
+      if (!raw) return false;
+      const v = Number(raw);
+      if (Number.isFinite(v) && Math.abs(v - Q.a) < 1e-9){ setTimeout(examUnlocked, 0); return; }
+      toast(t("examWrongAns")); setTimeout(examMathDialog, 0);
+    }}],
+    onOpen:(ov)=>{ ov.querySelector("#exAns").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); ov.querySelectorAll(".dbtns .btn")[1].click(); } }); }});
+}
+$("#exExit").onclick = examExitDialog;
+$("#exSave").onclick = () => examSavePdf();
+$("#exFull").onclick = () => goFullscreen();
+document.addEventListener("fullscreenchange", () => { if (EX) examUpdateUI(); });
+window.addEventListener("beforeunload", e => { if (EX){ EX.text = examText(); exStore(); if (!EX.saved && EX.text.trim()){ e.preventDefault(); e.returnValue = ""; } } });
+
+/* comandi da tastiera generali (prima degli altri): modalità esame e Ctrl+F */
+document.addEventListener("keydown", e => {
+  const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+  if (EX){
+    if (k==="escape") return; // chiude solo le finestre aperte
+    if (mod && (k==="s" || k==="enter")){ e.preventDefault(); e.stopImmediatePropagation(); if (!openDialogEl) examSavePdf(); return; }
+    if ((mod && (k==="n" || k==="p" || k==="o")) || (e.altKey && k==="n")){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (k==="delete" || k==="backspace" || mod) e.stopImmediatePropagation(); // niente scorciatoie dell'editor
+    return;
+  }
+  if (mod && !e.shiftKey && !e.altKey && k==="f" && !$("#welcome") && !openDialogEl && state.view!=="editor"){
+    e.preventDefault(); e.stopImmediatePropagation(); closeMenu();
+    const focus = (sel) => { const i = $(sel); if (i){ i.focus(); i.select(); } };
+    if (state.view==="subject") focus("#subjSearch");
+    else if (state.view==="home") focus("#homeSearch");
+    else go("home").then(() => focus("#homeSearch"));
+  }
+}, true);
+
 document.addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (k==="escape"){ if (openMenuEl){ closeMenu(); return; } if (openDialogEl) closeDialog(); else if (state.draw) setDraw(false); return; }
@@ -2036,6 +2309,7 @@ window.addEventListener("beforeunload", e => { if (state.view==="editor" && stat
   await purgeTrash();
   setupEditorLabels();
   go("home", null, true);
+  if (examRestore()) return;
   if (!S.welcomed) showWelcome();
 })();
 </script>
