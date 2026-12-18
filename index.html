@@ -466,6 +466,46 @@ svg.tree{display:block;overflow:visible}
   #view-editor.side #edSave span{display:none}
   .rd-nav{flex:1}
 }
+
+/* ---------- EasyStudy 3.1 ---------- */
+.up-all{display:flex;gap:8px;align-items:center;margin-top:12px}
+.up-all .field{flex:1;margin:0}
+.up-files{max-height:340px}
+.up-file .up-t{flex:1.4}
+.up-file .up-s{flex:1}
+.field.bad{border-color:var(--red)!important;box-shadow:0 0 0 3px rgba(229,72,77,.18)}
+.st-custom{display:flex;align-items:center;gap:10px;margin-top:10px}
+.st-custom .field{width:110px;margin:0}
+.st-custom span{color:var(--muted);font-size:13px}
+.seg button svg.i{width:15px;height:15px;margin-right:4px;vertical-align:-2px}
+.st-pause{display:flex;align-items:center;gap:14px;justify-content:space-between;margin-top:16px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.st-pt{font-weight:650;display:flex;align-items:center;gap:8px}
+.st-pd{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.4}
+.pk-h{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+.pk-h svg.i{width:15px;height:15px}
+.pk-ic{display:flex;flex:none}
+.pk-ic svg.i{width:18px;height:18px}
+.sd-sub{font-size:11.5px;color:var(--muted);margin-top:2px;min-height:14px}
+.btn.sd-resume{background:#16a34a;box-shadow:0 4px 14px rgba(22,163,74,.3)}
+#study.on-break .sd-timer{color:#38bdf8}
+#study.on-break #sdBar{background:linear-gradient(90deg,#0ea5e9,#38bdf8)}
+#study.on-break .sd-cols{opacity:.55;filter:saturate(.7);transition:opacity .3s}
+.sd-col{position:relative;transition:box-shadow .15s,transform .15s,opacity .15s}
+.sd-handle{flex:none;height:22px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;border-top:1px solid var(--line);background:var(--panel2)}
+.sd-handle span{width:54px;height:5px;border-radius:5px;background:var(--muted);opacity:.55;transition:.15s}
+.sd-handle:hover span{opacity:.9;width:70px}
+.sd-col.dragging{z-index:5;box-shadow:0 14px 40px rgba(0,0,0,.45);outline:2px solid var(--blue);transform:scale(.985);opacity:.92}
+.sd-col.dragging .sd-handle{cursor:grabbing}
+.sd-col.dragging .sd-handle span{background:var(--blue);opacity:1;width:70px}
+.drag-on{user-select:none;-webkit-user-select:none}
+.sd-bscroll{background:#3b4150;padding:10px 0}
+:root[data-theme="light"] .sd-bscroll{background:#d9dde6}
+.sd-binner{display:flex;flex-direction:column;align-items:center;gap:10px}
+.sd-pgn{font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap;margin-left:auto}
+.sd-colh .iconbtn.sd-pb{width:28px;height:28px;flex:none}
+.sd-colh .iconbtn.sd-pb svg.i{width:16px;height:16px}
+.tx-box.ro{pointer-events:none}
+@media (max-width:860px){ .up-file{flex-wrap:wrap} .up-file .up-t,.up-file .up-s{flex:1 1 140px} .up-size{display:none} .page-head #bkUpDir span{display:none} }
 </style>
 </head>
 <body>
@@ -557,8 +597,8 @@ svg.tree{display:block;overflow:visible}
 <div id="study" class="hidden">
   <div class="sd-top">
     <div class="sd-l" id="sdName"></div>
-    <div class="sd-c"><span class="sd-timer" id="sdTimer">00:00</span><span class="sd-lbl" id="sdLbl"></span></div>
-    <div class="sd-r"><button class="tool" id="sdSchemaBtn"></button><button class="btn tools-btn small" id="sdTools"></button><button class="btn danger small" id="sdStop"></button></div>
+    <div class="sd-c"><span class="sd-timer" id="sdTimer">00:00</span><span class="sd-lbl" id="sdLbl"></span><span class="sd-sub" id="sdSub"></span></div>
+    <div class="sd-r"><button class="btn small sd-resume hidden" id="sdResume"></button><button class="tool" id="sdSchemaBtn"></button><button class="btn tools-btn small" id="sdTools"></button><button class="btn danger small" id="sdStop"></button></div>
   </div>
   <div class="sd-prog"><div id="sdBar"></div></div>
   <div class="sd-schema hidden" id="sdSchemaBox"><textarea id="sdSchema" spellcheck="true"></textarea></div>
@@ -567,6 +607,7 @@ svg.tree{display:block;overflow:visible}
     <aside class="sd-forest"><div class="sd-growl" id="sdGrowL"></div><div class="sd-grow" id="sdGrow"></div><div class="sd-mini" id="sdMini"></div></aside>
   </div>
 </div>
+<input type="file" id="bookFolder" webkitdirectory directory multiple class="hidden">
 <input type="file" id="bookFile" accept=".pdf,.epub,.docx,.txt,.md,application/pdf,application/epub+zip,text/plain,image/*" multiple class="hidden">
 <input type="file" id="importFile" accept=".json,application/json" class="hidden">
 <input type="file" id="imgFile" accept="image/*" class="hidden">
@@ -1499,7 +1540,7 @@ function renderSettings(){
     ${card(t("setExport"), t("setExportD"), `<select class="sel-in" id="stFmt"><option value="docx">DOCX (Word)</option><option value="pdf">PDF</option><option value="txt">TXT</option><option value="json">${esc(t("backupFmt"))}</option></select><button class="btn" id="stExport">${ico("download")}${esc(t("downloadBtn"))}</button>`, "final")}
     ${card(t("setBooksDl"), t("setBooksDlD"), `<button class="btn" id="stBooksDl">${ico("download")}${esc(t("downloadBtn"))}</button>`)}
     ${card(t("setBooksDel"), t("setBooksDelD"), `<button class="btn danger" id="stBooksDel">${ico("trash")}${esc(t("delete"))}</button>`)}
-    <p style="color:var(--muted);font-size:12.5px;text-align:center;margin-top:26px">EasyStudy 3.0 · Smart Web Tools</p></div>`;
+    <p style="color:var(--muted);font-size:12.5px;text-align:center;margin-top:26px">EasyStudy 3.1 · Smart Web Tools</p></div>`;
   v.querySelector("#stBooksDl").onclick = () => downloadAllBooks();
   v.querySelector("#stBooksDel").onclick = () => deleteAllBooks();
   v.querySelector("#stLang").onchange = e => { S.lang = e.target.value; saveSettings(); applyLang(); renderSettings(); renderSidebar(); };
@@ -2752,6 +2793,29 @@ es:[["Libros","En el menú de la izquierda abre «Libros» y pulsa «Subir libro
 };
 Object.keys(GUIDE4).forEach(l => GUIDE[l].push(...GUIDE4[l]));
 
+/* ---- EasyStudy 3.1: testi nuovi ---- */
+const T5 = {
+it:{stCustom:"Personalizzato",stCustomMin:"minuti (da 5 a 180)",stCustomErr:"Scegli un tempo tra 5 e 180 minuti.",stPauses:"Pause",stPausesD:"Una pausa di 5 minuti ogni 25 minuti di studio. Durante la pausa l'albero non si secca e un suono ti avvisa quando si riparte.",stPauseLeft:"Pausa · si riparte tra",stNextBreak:"Pausa tra {t}",stResume:"Riprendi ora",stBreakStart:"Pausa! Stacca 5 minuti, poi si riparte.",stBreakEnd:"Si riparte!",stBreakTree:"Pausa: il tuo albero ti aspetta",stNotesH:"Appunti",stBooksH:"Libri",stQ:"Cerca un appunto o un libro…",stChoose:"Appunti e libri da aprire affiancati",stChooseD:"Fino a 3, nell'ordine in cui li scegli (da sinistra a destra). Durante lo studio puoi spostarli tenendo premuta la barretta in basso.",stNoNotes:"Non hai ancora appunti né libri: puoi studiare lo stesso e usare lo schema.",stDrag:"Tieni premuto e trascina per spostare",stDragOne:"Apri almeno due riquadri per poterli spostare",
+bkUploadFolder:"Carica cartella",bkAllSubj:"Materia per tutti i libri",bkApply:"Applica a tutti",bkUpText2:"Scrivi la materia accanto a ogni libro: quando la riconosco dal titolo o dalla cartella, la compilo io. Cercandola, ti appariranno subito.",bkNoneInFolder:"Nella cartella non ci sono libri in un formato supportato.",bkNeedSubjects:"Scrivi la materia di ogni libro."},
+en:{stCustom:"Custom",stCustomMin:"minutes (5 to 180)",stCustomErr:"Choose a time between 5 and 180 minutes.",stPauses:"Breaks",stPausesD:"A 5-minute break every 25 minutes of study. During the break your tree doesn't wither, and a sound tells you when to start again.",stPauseLeft:"Break · back in",stNextBreak:"Break in {t}",stResume:"Resume now",stBreakStart:"Break! Take 5 minutes, then back to it.",stBreakEnd:"Back to studying!",stBreakTree:"Break: your tree is waiting",stNotesH:"Notes",stBooksH:"Books",stQ:"Search a note or a book…",stChoose:"Notes and books to open side by side",stChooseD:"Up to 3, in the order you choose them (left to right). While studying you can move them by holding the small bar at the bottom.",stNoNotes:"You don't have any notes or books yet: you can still study and use the outline.",stDrag:"Hold and drag to move",stDragOne:"Open at least two panels to move them",
+bkUploadFolder:"Upload folder",bkAllSubj:"Subject for all books",bkApply:"Apply to all",bkUpText2:"Write the subject next to each book: when I can tell it from the title or the folder, I fill it in for you. When you search for it, they'll show up straight away.",bkNoneInFolder:"There are no books in a supported format in this folder.",bkNeedSubjects:"Write the subject of every book."},
+fr:{stCustom:"Personnalisé",stCustomMin:"minutes (de 5 à 180)",stCustomErr:"Choisis une durée entre 5 et 180 minutes.",stPauses:"Pauses",stPausesD:"Une pause de 5 minutes toutes les 25 minutes d'étude. Pendant la pause, l'arbre ne sèche pas, et un son t'avertit quand on reprend.",stPauseLeft:"Pause · reprise dans",stNextBreak:"Pause dans {t}",stResume:"Reprendre maintenant",stBreakStart:"Pause ! Souffle 5 minutes, puis on reprend.",stBreakEnd:"On reprend !",stBreakTree:"Pause : ton arbre t'attend",stNotesH:"Notes",stBooksH:"Livres",stQ:"Rechercher une note ou un livre…",stChoose:"Notes et livres à ouvrir côte à côte",stChooseD:"Jusqu'à 3, dans l'ordre où tu les choisis (de gauche à droite). Pendant l'étude, tu peux les déplacer en maintenant la petite barre du bas.",stNoNotes:"Tu n'as pas encore de notes ni de livres : tu peux quand même étudier et utiliser le schéma.",stDrag:"Maintiens et fais glisser pour déplacer",stDragOne:"Ouvre au moins deux panneaux pour les déplacer",
+bkUploadFolder:"Ajouter un dossier",bkAllSubj:"Matière pour tous les livres",bkApply:"Appliquer à tous",bkUpText2:"Écris la matière à côté de chaque livre : quand je la reconnais dans le titre ou le dossier, je la remplis pour toi. En la cherchant, ils apparaîtront tout de suite.",bkNoneInFolder:"Ce dossier ne contient aucun livre dans un format pris en charge.",bkNeedSubjects:"Écris la matière de chaque livre."},
+de:{stCustom:"Eigene Zeit",stCustomMin:"Minuten (5 bis 180)",stCustomErr:"Wähle eine Zeit zwischen 5 und 180 Minuten.",stPauses:"Pausen",stPausesD:"Alle 25 Minuten Lernen eine Pause von 5 Minuten. In der Pause vertrocknet der Baum nicht, und ein Ton sagt dir, wann es weitergeht.",stPauseLeft:"Pause · weiter in",stNextBreak:"Pause in {t}",stResume:"Jetzt weiter",stBreakStart:"Pause! Mach 5 Minuten Pause, dann geht's weiter.",stBreakEnd:"Weiter geht's!",stBreakTree:"Pause: Dein Baum wartet",stNotesH:"Notizen",stBooksH:"Bücher",stQ:"Notiz oder Buch suchen…",stChoose:"Notizen und Bücher nebeneinander öffnen",stChooseD:"Bis zu 3, in der Reihenfolge deiner Auswahl (von links nach rechts). Beim Lernen kannst du sie verschieben, indem du die kleine Leiste unten gedrückt hältst.",stNoNotes:"Du hast noch keine Notizen und keine Bücher: Du kannst trotzdem lernen und die Übersicht nutzen.",stDrag:"Gedrückt halten und ziehen zum Verschieben",stDragOne:"Öffne mindestens zwei Felder, um sie zu verschieben",
+bkUploadFolder:"Ordner hochladen",bkAllSubj:"Fach für alle Bücher",bkApply:"Auf alle anwenden",bkUpText2:"Schreib das Fach neben jedes Buch: Wenn ich es am Titel oder Ordner erkenne, trage ich es selbst ein. Wenn du danach suchst, erscheinen sie sofort.",bkNoneInFolder:"In diesem Ordner gibt es keine Bücher in einem unterstützten Format.",bkNeedSubjects:"Schreib das Fach für jedes Buch."},
+es:{stCustom:"Personalizado",stCustomMin:"minutos (de 5 a 180)",stCustomErr:"Elige un tiempo entre 5 y 180 minutos.",stPauses:"Pausas",stPausesD:"Una pausa de 5 minutos cada 25 minutos de estudio. Durante la pausa el árbol no se seca y un sonido te avisa cuando se vuelve a empezar.",stPauseLeft:"Pausa · se vuelve en",stNextBreak:"Pausa en {t}",stResume:"Seguir ahora",stBreakStart:"¡Pausa! Desconecta 5 minutos y luego seguimos.",stBreakEnd:"¡A seguir!",stBreakTree:"Pausa: tu árbol te espera",stNotesH:"Apuntes",stBooksH:"Libros",stQ:"Buscar un apunte o un libro…",stChoose:"Apuntes y libros para abrir uno al lado del otro",stChooseD:"Hasta 3, en el orden en que los elijas (de izquierda a derecha). Mientras estudias puedes moverlos manteniendo pulsada la barrita de abajo.",stNoNotes:"Todavía no tienes apuntes ni libros: puedes estudiar igual y usar el esquema.",stDrag:"Mantén pulsado y arrastra para mover",stDragOne:"Abre al menos dos paneles para poder moverlos",
+bkUploadFolder:"Subir carpeta",bkAllSubj:"Asignatura para todos los libros",bkApply:"Aplicar a todos",bkUpText2:"Escribe la asignatura al lado de cada libro: cuando la reconozco por el título o la carpeta, la relleno yo. Al buscarla, aparecerán enseguida.",bkNoneInFolder:"En esta carpeta no hay libros en un formato compatible.",bkNeedSubjects:"Escribe la asignatura de cada libro."}
+};
+Object.keys(T5).forEach(l => Object.assign(T[l], T5[l]));
+const GUIDE5 = {
+it:[["Caricare una cartella di libri","In «Libri» premi «Carica cartella» e scegli la cartella: EasyStudy prende tutti i libri che trova. Accanto a ogni libro scrivi la materia; se la riconosco dal titolo o dal nome della cartella la compilo io, e con «Applica a tutti» la metti a tutti in un colpo."],["Tempo personalizzato e pause","Quando pianti un albero puoi scegliere «Personalizzato» e scrivere i minuti, da 5 a 180. Con l'interruttore «Pause» ogni 25 minuti di studio arriva una pausa di 5 minuti: l'albero non si secca, un suono ti avvisa all'inizio e alla fine, e con «Riprendi ora» puoi ripartire prima."],["Libri e riquadri in Study","Quando pianti un albero puoi aprire, oltre agli appunti, anche i tuoi libri: fino a 3 riquadri affiancati. Per spostarli, tieni premuta la barretta in basso di un riquadro e trascinalo a destra o a sinistra."]],
+en:[["Uploading a folder of books","In “Books” press “Upload folder” and choose the folder: EasyStudy takes all the books it finds. Write the subject next to each book; when I can tell it from the title or the folder name I fill it in, and “Apply to all” sets it for every book at once."],["Custom time and breaks","When you plant a tree you can choose “Custom” and type the minutes, from 5 to 180. With the “Breaks” switch you get a 5-minute break every 25 minutes of study: the tree doesn't wither, a sound tells you when it starts and ends, and “Resume now” lets you start again sooner."],["Books and panels in Study","When you plant a tree you can open your books as well as your notes: up to 3 panels side by side. To move one, hold the small bar at the bottom of a panel and drag it left or right."]],
+fr:[["Ajouter un dossier de livres","Dans « Livres », appuie sur « Ajouter un dossier » et choisis le dossier : EasyStudy prend tous les livres qu'il trouve. Écris la matière à côté de chaque livre ; si je la reconnais dans le titre ou le nom du dossier, je la remplis, et « Appliquer à tous » la met partout d'un coup."],["Durée personnalisée et pauses","Quand tu plantes un arbre, tu peux choisir « Personnalisé » et écrire les minutes, de 5 à 180. Avec l'interrupteur « Pauses », tu as une pause de 5 minutes toutes les 25 minutes d'étude : l'arbre ne sèche pas, un son t'avertit au début et à la fin, et « Reprendre maintenant » te permet de repartir plus tôt."],["Livres et panneaux dans Study","Quand tu plantes un arbre, tu peux ouvrir tes livres en plus de tes notes : jusqu'à 3 panneaux côte à côte. Pour en déplacer un, maintiens la petite barre en bas du panneau et fais-le glisser à gauche ou à droite."]],
+de:[["Einen Ordner mit Büchern hochladen","Drücke in „Bücher“ auf „Ordner hochladen“ und wähle den Ordner: EasyStudy nimmt alle Bücher, die es findet. Schreib neben jedes Buch das Fach; wenn ich es am Titel oder Ordnernamen erkenne, trage ich es ein, und „Auf alle anwenden“ setzt es für alle auf einmal."],["Eigene Zeit und Pausen","Wenn du einen Baum pflanzt, kannst du „Eigene Zeit“ wählen und die Minuten eingeben, von 5 bis 180. Mit dem Schalter „Pausen“ gibt es alle 25 Minuten Lernen 5 Minuten Pause: Der Baum vertrocknet nicht, ein Ton sagt dir Anfang und Ende, und mit „Jetzt weiter“ kannst du früher weitermachen."],["Bücher und Felder in Study","Wenn du einen Baum pflanzt, kannst du neben Notizen auch deine Bücher öffnen: bis zu 3 Felder nebeneinander. Zum Verschieben hältst du die kleine Leiste unten an einem Feld gedrückt und ziehst es nach links oder rechts."]],
+es:[["Subir una carpeta de libros","En «Libros» pulsa «Subir carpeta» y elige la carpeta: EasyStudy coge todos los libros que encuentra. Escribe la asignatura al lado de cada libro; si la reconozco por el título o el nombre de la carpeta la relleno yo, y con «Aplicar a todos» la pones a todos de una vez."],["Tiempo personalizado y pausas","Al plantar un árbol puedes elegir «Personalizado» y escribir los minutos, de 5 a 180. Con el interruptor «Pausas» tienes una pausa de 5 minutos cada 25 minutos de estudio: el árbol no se seca, un sonido te avisa al principio y al final, y con «Seguir ahora» puedes volver antes."],["Libros y paneles en Study","Al plantar un árbol puedes abrir tus libros además de tus apuntes: hasta 3 paneles uno al lado del otro. Para mover uno, mantén pulsada la barrita de abajo del panel y arrástralo a la izquierda o a la derecha."]]
+};
+Object.keys(GUIDE5).forEach(l => GUIDE[l].push(...GUIDE5[l]));
+
 /* =====================================================================
    EASYSTUDY 3: LIBRI, LETTORE, STUDY, SCHERMO INTERO
    ===================================================================== */
@@ -2766,6 +2830,9 @@ Object.assign(IC, {
   schema:'<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="16" width="6" height="5" rx="1"/><rect x="16" y="16" width="6" height="5" rx="1"/><path d="M12 7v4M5 16v-3h14v3"/>',
   spark:'<path d="M12 3l2.4 5.6L20 11l-5.6 2.4L12 19l-2.4-5.6L4 11l5.6-2.4z"/>',
   noteadd:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M12 11v6M9 14h6"/>',
+  pause:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+  play:'<path d="M7 4.5v15l12-7.5z"/>',
+  split:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/>',
   timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
   noteopen:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/>'
 });
@@ -2934,46 +3001,68 @@ const extOf = (name) => { const m = String(name||"").match(/\.([a-z0-9]{1,5})$/i
 
 /* ---------------- caricamento ---------------- */
 $("#bookFile").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) uploadBooks(fs); };
+function guessSubjectText(title, relPath){
+  const tryText = (s) => { const det = detectSubject(s || ""); if (!det) return ""; if (det.subject) return subjName(det.subject); if (det.catalogId!=null && CATALOG[det.catalogId]) return CATALOG[det.catalogId][LANGS.indexOf(S.lang)]; return ""; };
+  let g = tryText(title);
+  if (!g && relPath){ const parts = relPath.split("/").slice(0, -1).reverse(); for (const p of parts){ g = tryText(p); if (g) break; } }
+  return g;
+}
 function uploadBooks(files){
   if (DB.fallback){ toast(t("bkNoDb")); return; }
-  const ok = files.filter(f => bookKind(f)), bad = files.filter(f => !bookKind(f));
-  if (bad.length) toast(t("bkUnsupported", {s:bad[0].name}));
-  if (!ok.length) return;
+  const ok = files.filter(f => bookKind(f)), bad = files.filter(f => !bookKind(f) && !/^\./.test(f.name));
+  if (!ok.length){ toast(bad.length > 1 || files.some(f => f.webkitRelativePath) ? t("bkNoneInFolder") : t("bkUnsupported", {s:(bad[0]||files[0]||{name:"?"}).name})); return; }
+  if (bad.length && !files.some(f => f.webkitRelativePath)) toast(t("bkUnsupported", {s:bad[0].name}));
+  ok.sort((a,b) => (a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name, S.lang, {numeric:true}));
   const subjNames = [...new Set([...SUBJECTS.map(subjName), ...liveBooks().map(bookSubj)])].sort((a,b)=>a.localeCompare(b, S.lang));
   const stem = (n) => n.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ").trim();
-  dialog({title:t("bkUpTitle"), wide:true, html:`<p>${esc(t("bkUpText"))}</p>
-    <input class="field" id="upSubj" list="upSubjList" autocomplete="off" placeholder="${esc(t("bkSubject"))}"><datalist id="upSubjList">${subjNames.map(s=>`<option value="${esc(s)}">`).join("")}</datalist>
+  dialog({title:t("bkUpTitle"), wide:true, html:`<p>${esc(t("bkUpText2"))}</p>
+    <div class="up-all"><input class="field small" id="upAll" list="upSubjList" autocomplete="off" placeholder="${esc(t("bkAllSubj"))}"><button class="btn ghost small" id="upApply">${esc(t("bkApply"))}</button></div>
+    <datalist id="upSubjList">${subjNames.map(s=>`<option value="${esc(s)}">`).join("")}</datalist>
     <p class="err hidden" id="upErr"></p>
-    <div class="up-files">${ok.map((f,i)=>`<div class="up-file"><span class="up-ic">${ico("book")}</span><input class="field small" data-up="${i}" value="${esc(stem(f.name))}" maxlength="150" title="${esc(t("bkTitle"))}"><span class="up-size">${(f.size/1048576).toFixed(1)} MB</span></div>`).join("")}</div>
+    <div class="up-files">${ok.map((f,i)=>{ const ti = stem(f.name); return `<div class="up-file"><span class="up-ic">${ico("book")}</span><input class="field small up-t" data-up="${i}" value="${esc(ti)}" maxlength="150" title="${esc(t("bkTitle"))}"><input class="field small up-s" data-us="${i}" list="upSubjList" autocomplete="off" value="${esc(guessSubjectText(ti, f.webkitRelativePath))}" placeholder="${esc(t("bkSubject"))}"><span class="up-size">${(f.size/1048576).toFixed(1)} MB</span></div>`; }).join("")}</div>
     <p class="hint">${esc(t("bkFormats"))}</p>`,
     buttons:[{label:t("cancel"), cls:"ghost"}, {label:t("bkUploadBtn"), onClick:(ov)=>{
-      const sv = ov.querySelector("#upSubj").value.trim();
-      if (!sv){ const er = ov.querySelector("#upErr"); er.textContent = t("bkNeedSubject"); er.classList.remove("hidden"); ov.querySelector("#upSubj").focus(); return false; }
+      const subs = ok.map((f,i) => ov.querySelector(`[data-us="${i}"]`).value.trim());
+      ov.querySelectorAll(".up-s").forEach(x => x.classList.toggle("bad", !x.value.trim()));
+      const firstBad = ov.querySelector(".up-s.bad");
+      if (firstBad){ const er = ov.querySelector("#upErr"); er.textContent = ok.length > 1 ? t("bkNeedSubjects") : t("bkNeedSubject"); er.classList.remove("hidden"); firstBad.focus(); return false; }
       const titles = ok.map((f,i) => (ov.querySelector(`[data-up="${i}"]`).value.trim() || stem(f.name)));
-      setTimeout(() => addBooks(ok, titles, resolveBookSubject(sv)), 0);
+      setTimeout(() => addBooks(ok, titles, subs.map(resolveBookSubject)), 0);
     }}],
-    onOpen:(ov)=>{ ov.querySelector("#upSubj").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); ov.querySelectorAll(".dbtns .btn")[1].click(); } }); }});
+    onOpen:(ov)=>{
+      const apply = () => { const v = ov.querySelector("#upAll").value.trim(); if (!v) return; ov.querySelectorAll(".up-s").forEach(x => { x.value = v; x.classList.remove("bad"); }); };
+      ov.querySelector("#upApply").onclick = apply;
+      ov.querySelector("#upAll").addEventListener("keydown", e => { if (e.key==="Enter"){ e.preventDefault(); apply(); } });
+      ov.querySelectorAll(".up-t").forEach(inp => inp.addEventListener("change", () => { const s = ov.querySelector(`[data-us="${inp.dataset.up}"]`); if (!s.value.trim()){ s.value = guessSubjectText(inp.value, ""); } }));
+      ov.querySelectorAll(".up-s").forEach(x => x.addEventListener("input", () => x.classList.remove("bad")));
+      const firstEmpty = ov.querySelector(".up-s:placeholder-shown"); setTimeout(() => (firstEmpty || ov.querySelector("#upAll")).focus(), 30);
+    }});
 }
-async function addBooks(files, titles, subj){
+async function addBooks(files, titles, subjs){
   persistStorage();
-  let added = 0;
+  let added = 0, lastSubj = null;
   for (let i=0;i<files.length;i++){
-    const f = files[i], kind = bookKind(f), title = titles[i];
-    toast(t("bkWorking", {s:title, p:""}), null, null, 600000);
+    const f = files[i], kind = bookKind(f), title = titles[i], subj = subjs[i];
+    const pre = files.length > 1 ? `(${i+1}/${files.length}) ` : "";
+    toast(pre + t("bkWorking", {s:title, p:""}), null, null, 600000);
     try {
       const color = subjColor({catalogId:subj.catalogId, name:subj.subjectName});
-      const res = await processBook(f, kind, title, color, (p, n) => { $("#toastMsg").textContent = t("bkWorking", {s:title, p:`${p}/${n}`}); });
+      const res = await processBook(f, kind, title, color, (p, n) => { $("#toastMsg").textContent = pre + t("bkWorking", {s:title, p:`${p}/${n}`}); });
       const id = uid(), now = Date.now();
-      const meta = {id, title, kind, fileName:f.name, mime:f.type || "", size:f.size, catalogId:subj.catalogId, subjectName:subj.subjectName, pages:res.sizes, cover:res.cover, created:now, opened:0, lastPage:0, items:[], deleted:null};
-      if (!(await DB.put("bookfiles", {id, blob:f}))){ toast(t("bkFull", {s:title})); await DB.del("bookfiles", id); continue; }
-      if (!(await DB.put("booktext", {id, pages:res.text}))){ toast(t("bkFull", {s:title})); await DB.del("bookfiles", id); await DB.del("booktext", id); continue; }
-      await DB.put("books", meta); BOOKS.push(meta); BOOKTEXT.set(id, res.text); added++;
+      const meta = {id, title, kind, fileName:f.name, mime:f.type || "", size:f.size, catalogId:subj.catalogId, subjectName:subj.subjectName, pages:res.sizes, cover:res.cover, created:now + i, opened:0, lastPage:0, items:[], deleted:null};
+      if (!(await DB.put("bookfiles", {id, blob:f}))){ toast(t("bkFull", {s:title})); await DB.del("bookfiles", id); await new Promise(r => setTimeout(r, 1800)); continue; }
+      if (!(await DB.put("booktext", {id, pages:res.text}))){ toast(t("bkFull", {s:title})); await DB.del("bookfiles", id); await DB.del("booktext", id); await new Promise(r => setTimeout(r, 1800)); continue; }
+      await DB.put("books", meta); BOOKS.push(meta); BOOKTEXT.set(id, res.text); added++; lastSubj = subj;
+      if (state.view==="books" && !(state.bookQ||"").trim()) renderBooks(true);
     } catch (e) { console.error(e); toast(t("bkErr", {s:f.name})); await new Promise(r => setTimeout(r, 2200)); }
   }
-  if (added){ savedBanner(added===1 ? t("bkAdded", {s:bookSubj({catalogId:subj.catalogId, subjectName:subj.subjectName})}) : t("bkAddedN", {n:added}), 2000); }
+  hideToast();
+  if (added){ savedBanner(added===1 ? t("bkAdded", {s:bookSubj({catalogId:lastSubj.catalogId, subjectName:lastSubj.subjectName})}) : t("bkAddedN", {n:added}), 2000); }
   if (state.view==="books"){ state.bookQ = ""; renderBooks(); }
   renderSidebar();
 }
+$("#bookFolder").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; if (fs.length) uploadBooks(fs); };
+
 async function ensureBookText(){
   let changed = false;
   for (const b of liveBooks()){ if (BOOKTEXT.has(b.id)) continue; const r = await DB.get("booktext", b.id); BOOKTEXT.set(b.id, r && Array.isArray(r.pages) ? r.pages : []); changed = true; }
@@ -2987,10 +3076,11 @@ function renderBooks(keepInput){
   if (!keepInput || !v.querySelector("#bkSearch")){
     v.innerHTML = `<div class="page">
       <div class="page-head">${burger()}<h1>${esc(t("books"))}</h1><span class="sub" id="bkCount"></span><span class="spacer"></span>
-      <button class="btn" id="bkUp">${ico("upload")}<span>${esc(t("bkUpload"))}</span></button></div>
+      <button class="btn ghost" id="bkUpDir">${ico("folder")}<span>${esc(t("bkUploadFolder"))}</span></button><button class="btn" id="bkUp">${ico("upload")}<span>${esc(t("bkUpload"))}</span></button></div>
       <div class="search">${ico("search")}<input id="bkSearch" type="search" autocomplete="off" placeholder="${esc(t("bkSearch"))}"></div>
       <div id="bkList"></div></div>`;
     v.querySelector("#bkUp").onclick = () => $("#bookFile").click();
+    v.querySelector("#bkUpDir").onclick = () => $("#bookFolder").click();
     const inp = v.querySelector("#bkSearch"); inp.value = state.bookQ || "";
     inp.addEventListener("input", () => { state.bookQ = inp.value; clearTimeout(bookSearchTimer); bookSearchTimer = setTimeout(renderBookList, 120); });
     inp.addEventListener("keydown", e => { if (e.key==="Enter"){ const first = $("#bkList [data-bid]"); if (first){ e.preventDefault(); first.click(); } } });
@@ -3465,54 +3555,97 @@ function schemaOpen(id){
     buttons:[{label:t("delete"), cls:"ghost danger-t", onClick:()=>{ setTimeout(() => schemaDelete(s), 0); }}, {label:t("scTxt"), cls:"ghost", onClick:()=>{ downloadBlob(new Blob(["\ufeff" + s.title + "\r\n\r\n" + s.text.replace(/\r?\n/g, "\r\n")], {type:"text/plain;charset=utf-8"}), fileSafe(s.title) + ".txt"); return false; }},
       {label:t("save"), onClick:async(ov)=>{ const v = ov.querySelector("#scText").value; if (v!==s.text){ s.text = v; s.modified = Date.now(); await DB.put("schemas", s); savedBanner(t("scSaved"), 1000); renderStudy(); } }}]});
 }
+const ST_BLOCK = 25*60000, ST_BREAK = 5*60000;
+const stWallTotal = (minutes, pauses) => minutes*60000 + (pauses ? Math.max(0, Math.ceil(minutes/25) - 1) * ST_BREAK : 0);
+function stPhase(st, now){
+  const total = st.minutes*60000; let el = Math.max(0, now - st.start);
+  if (!st.pauses) return {studied:Math.min(total, el), total, onBreak:false, nextBreakIn:null};
+  let studied = 0;
+  for (;;){
+    const blk = Math.min(ST_BLOCK, total - studied);
+    if (el < blk){ const after = studied + blk; return {studied:studied + el, total, onBreak:false, nextBreakIn: after < total ? blk - el : null}; }
+    studied += blk; el -= blk;
+    if (studied >= total) return {studied:total, total, onBreak:false, nextBreakIn:null};
+    if (el < ST_BREAK) return {studied, total, onBreak:true, breakLeft:ST_BREAK - el, nextBreakIn:null};
+    el -= ST_BREAK;
+  }
+}
+const stItems = (st) => Array.isArray(st.items) ? st.items : (st.notes || []).map(id => ({t:"n", id}));
+const fmtClock = (ms) => { const sec = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(s).padStart(2, "0"); };
+
 function studySetup(){
-  const chosen = []; let dur = S.studyMin || 25;
+  const chosen = []; let dur = S.studyMin || 25, custom = ![15,25,45,60,90].includes(dur), pauses = !!S.studyPauses;
   const notes = liveNotes().sort((a,b)=>(b.opened||b.modified)-(a.opened||a.modified));
-  const rows = (q) => { const list = q.trim() ? searchNotes(liveNotes(), q) : notes; if (!list.length) return `<div class="empty">${esc(notes.length ? t("noResults") : t("stNoNotes"))}</div>`; return list.slice(0, 100).map(n => { const s = getSubject(n.subjectId), k = chosen.indexOf(n.id); return `<label class="${k>=0?"on":""}"><input type="checkbox" data-pk="${n.id}"${k>=0?" checked":""}><span class="dot" style="background:${s?subjColor(s):"#888"}"></span><span class="pt">${highlight(n.title, q)}</span><span class="badge">${esc(subjName(s))}</span>${k>=0?`<span class="ord">${k+1}</span>`:""}</label>`; }).join(""); };
+  const books = liveBooks().sort((a,b)=>(b.opened||b.created)-(a.opened||a.created));
+  const key = (it) => it.t + ":" + it.id;
+  const ordOf = (t, id) => chosen.findIndex(c => c.t===t && c.id===id);
+  const rowN = (n, q) => { const s = getSubject(n.subjectId), k = ordOf("n", n.id); return `<label class="${k>=0?"on":""}"><input type="checkbox" data-pk="n:${n.id}"${k>=0?" checked":""}><span class="dot" style="background:${s?subjColor(s):"#888"}"></span><span class="pt">${highlight(n.title, q)}</span><span class="badge">${esc(subjName(s))}</span>${k>=0?`<span class="ord">${k+1}</span>`:""}</label>`; };
+  const rowB = (b, q) => { const k = ordOf("b", b.id); return `<label class="${k>=0?"on":""}"><input type="checkbox" data-pk="b:${b.id}"${k>=0?" checked":""}><span class="pk-ic" style="color:${bookColor(b)}">${ico("book")}</span><span class="pt">${highlight(b.title, q)}</span><span class="badge">${esc(bookSubj(b))}</span>${k>=0?`<span class="ord">${k+1}</span>`:""}</label>`; };
+  const rows = (q) => {
+    q = q || ""; const terms = norm(q).split(/\s+/).filter(Boolean);
+    const nl = q.trim() ? searchNotes(liveNotes(), q) : notes;
+    const bl = q.trim() ? books.filter(b => { const h = norm(b.title + " " + bookSubjAll(b) + " " + bookSubj(b)); return terms.every(x => h.includes(x)); }) : books;
+    if (!nl.length && !bl.length) return `<div class="empty">${esc(notes.length || books.length ? t("noResults") : t("stNoNotes"))}</div>`;
+    return (nl.length ? `<div class="pk-h">${ico("folder")}${esc(t("stNotesH"))}</div>` + nl.slice(0, 100).map(n => rowN(n, q)).join("") : "")
+      + (bl.length ? `<div class="pk-h">${ico("book")}${esc(t("stBooksH"))}</div>` + bl.slice(0, 60).map(b => rowB(b, q)).join("") : "");
+  };
   const durs = [15, 25, 45, 60, 90];
   dialog({title:t("stSetup"), wide:true, html:`<p>${esc(t("stIntro"))}</p>
     <div class="st-h">${ico("timer")}${esc(t("stDur"))}</div>
-    <div class="seg wrap" id="stDurSeg">${durs.map(m => `<button data-dur="${m}" class="${m===dur?"on":""}">${esc(t("stMin",{n:m}))}${m===25?` · ${esc(t("stPomo"))}`:""}</button>`).join("")}</div>
-    <div class="st-h">${ico("folder")}${esc(t("stChoose"))}<span class="cnt" id="stCnt">${esc(t("stCount",{n:0}))}</span></div>
+    <div class="seg wrap" id="stDurSeg">${durs.map(m => `<button data-dur="${m}" class="${!custom && m===dur?"on":""}">${esc(t("stMin",{n:m}))}${m===25?` · ${esc(t("stPomo"))}`:""}</button>`).join("")}<button data-dur="custom" class="${custom?"on":""}">${ico("edit")}${esc(t("stCustom"))}</button></div>
+    <div class="st-custom${custom?"":" hidden"}" id="stCustomBox"><input class="field small" id="stCustomMin" type="number" min="5" max="180" step="1" inputmode="numeric" value="${custom?dur:30}"><span>${esc(t("stCustomMin"))}</span></div>
+    <p class="err hidden" id="stErr"></p>
+    <div class="st-pause"><div><div class="st-pt">${ico("pause")}${esc(t("stPauses"))}</div><div class="st-pd">${esc(t("stPausesD"))}</div></div><label class="switch"><input type="checkbox" id="stPauses"${pauses?" checked":""}><span></span></label></div>
+    <div class="st-h">${ico("split")}${esc(t("stChoose"))}<span class="cnt" id="stCnt">${esc(t("stCount",{n:0}))}</span></div>
     <p style="margin:-4px 0 8px;font-size:13px">${esc(t("stChooseD"))}</p>
-    ${notes.length ? `<input class="field small" id="stQ" type="search" autocomplete="off" placeholder="${esc(t("stQ"))}">` : ""}
+    ${notes.length || books.length ? `<input class="field small" id="stQ" type="search" autocomplete="off" placeholder="${esc(t("stQ"))}">` : ""}
     <div class="pick" id="stPick">${rows("")}</div>`,
-    buttons:[{label:t("cancel"), cls:"ghost"}, {label:t("stStart"), onClick:()=>{ S.studyMin = dur; saveSettings(); studyStart(dur, [...chosen]); }}],
+    buttons:[{label:t("cancel"), cls:"ghost"}, {label:t("stStart"), onClick:(ov)=>{
+      if (custom){ const v = parseInt(ov.querySelector("#stCustomMin").value, 10); if (!(v >= 5 && v <= 180)){ const er = ov.querySelector("#stErr"); er.textContent = t("stCustomErr"); er.classList.remove("hidden"); ov.querySelector("#stCustomMin").focus(); return false; } dur = v; }
+      pauses = ov.querySelector("#stPauses").checked;
+      S.studyMin = dur; S.studyPauses = pauses; saveSettings(); studyStart(dur, chosen.map(c => ({t:c.t, id:c.id})), pauses);
+    }}],
     onOpen:(ov)=>{
       const pick = ov.querySelector("#stPick"), q = ov.querySelector("#stQ"), cnt = ov.querySelector("#stCnt");
-      const re = () => { pick.innerHTML = rows(q ? q.value : ""); cnt.textContent = t("stCount", {n:chosen.length}); };
-      ov.querySelector("#stDurSeg").onclick = (e) => { const b = e.target.closest("[data-dur]"); if (!b) return; dur = +b.dataset.dur; ov.querySelectorAll("[data-dur]").forEach(x => x.classList.toggle("on", x===b)); };
+      const re = () => { const st = pick.scrollTop; pick.innerHTML = rows(q ? q.value : ""); pick.scrollTop = st; cnt.textContent = t("stCount", {n:chosen.length}); };
+      ov.querySelector("#stDurSeg").onclick = (e) => { const b = e.target.closest("[data-dur]"); if (!b) return; ov.querySelectorAll("[data-dur]").forEach(x => x.classList.toggle("on", x===b));
+        custom = b.dataset.dur==="custom"; ov.querySelector("#stCustomBox").classList.toggle("hidden", !custom); ov.querySelector("#stErr").classList.add("hidden");
+        if (custom) ov.querySelector("#stCustomMin").focus(); else dur = +b.dataset.dur; };
       if (q) q.addEventListener("input", re);
-      pick.addEventListener("change", (e) => { const c = e.target.closest("[data-pk]"); if (!c) return; const id = c.dataset.pk, k = chosen.indexOf(id);
-        if (c.checked){ if (chosen.length >= 3){ c.checked = false; toast(t("stMax")); return; } if (k<0) chosen.push(id); } else if (k>=0) chosen.splice(k, 1);
+      ov.querySelector("#stCustomMin").addEventListener("input", () => ov.querySelector("#stErr").classList.add("hidden"));
+      pick.addEventListener("change", (e) => { const c = e.target.closest("[data-pk]"); if (!c) return; const [tp, id] = [c.dataset.pk.slice(0,1), c.dataset.pk.slice(2)], k = ordOf(tp, id);
+        if (c.checked){ if (chosen.length >= 3){ c.checked = false; toast(t("stMax")); return; } if (k<0) chosen.push({t:tp, id}); } else if (k>=0) chosen.splice(k, 1);
         re(); });
     }});
 }
-function studyStart(minutes, noteIds){
+function studyStart(minutes, items, pauses){
   try { const AC = window.AudioContext || window.webkitAudioContext; if (AC){ stAudio = stAudio || new AC(); if (stAudio.state==="suspended") stAudio.resume(); } } catch (e) {}
   const now = Date.now();
-  ST = {id:uid(), start:now, end:now + minutes*60000, minutes, notes:noteIds, kind:Math.floor(Math.random()*20), schema:"", last:now};
+  ST = {id:uid(), start:now, end:now + stWallTotal(minutes, pauses), minutes, pauses:!!pauses, items, kind:Math.floor(Math.random()*20), schema:"", last:now};
   stStore(); studyShow();
 }
-function stStore(){ try { if (ST) localStorage.setItem(STKEY, JSON.stringify(ST)); else localStorage.removeItem(STKEY); } catch (e) {} }
+function stStore(){ try { if (ST){ const {_t, _br, ...rest} = ST; localStorage.setItem(STKEY, JSON.stringify(rest)); } else localStorage.removeItem(STKEY); } catch (e) {} }
 function sdLabels(){
   $("#sdName").innerHTML = ico("tree") + `<span class="nm">${esc(t("study"))}</span>`;
   $("#sdLbl").textContent = t("stLeft");
   $("#sdSchemaBtn").innerHTML = ico("schema") + `<span>${esc(t("stSchema"))}</span>`;
   $("#sdTools").innerHTML = ico("spark") + `<span>${esc(t("stTools"))}</span>`;
   $("#sdStop").innerHTML = ico("stop") + `<span>${esc(t("stStop"))}</span>`;
+  $("#sdResume").innerHTML = ico("play") + `<span>${esc(t("stResume"))}</span>`;
   $("#sdSchema").placeholder = t("stSchemaPh");
   $("#sdGrowL").textContent = t("stGrowing");
 }
+function sdHandle(){ return `<div class="sd-handle" title="${esc(t("stDrag"))}"><span></span></div>`; }
 function noteViewer(n){
   const s = getSubject(n.subjectId), col = document.createElement("div"); col.className = "sd-col";
-  col.innerHTML = `<div class="sd-colh"><span class="dot" style="background:${s?subjColor(s):"#888"}"></span><span class="nm">${esc(n.title)}</span><span class="badge">${esc(subjName(s))}</span></div><div class="sd-scroll"><div class="sd-paper"><div class="paper"></div><canvas></canvas></div></div>`;
+  col.innerHTML = `<div class="sd-colh"><span class="dot" style="background:${s?subjColor(s):"#888"}"></span><span class="nm">${esc(n.title)}</span><span class="badge">${esc(subjName(s))}</span></div><div class="sd-scroll"><div class="sd-paper"><div class="paper"></div><canvas></canvas></div></div>${sdHandle()}`;
   const pp = col.querySelector(".paper"); pp.innerHTML = n.html || ""; pp.style.fontSize = (n.baseSize || S.fontSize) + "px"; pp.style.fontFamily = fontCss(n.baseFont || "Segoe UI");
   let maxY = 0; (n.strokes||[]).forEach(st => st.pts.forEach(p => { if (p[1] > maxY) maxY = p[1]; }));
   pp.style.minHeight = Math.max(300, maxY + 60) + "px";
-  col._note = n; return col;
+  col._note = n; col._item = {t:"n", id:n.id}; return col;
 }
 function fitViewer(col){
+  if (col._pane){ paneLayout(col._pane); return; }
   const sc = col.querySelector(".sd-scroll"), pw = col.querySelector(".sd-paper"), cv = pw.querySelector("canvas");
   const avail = sc.clientWidth - 16; if (avail <= 0) return;
   const s = Math.min(1, avail / 802);
@@ -3523,14 +3656,125 @@ function fitViewer(col){
     const ctx = cv.getContext("2d"); ctx.setTransform(dpr,0,0,dpr,0,0); const sk = col._note.strokes || [];
     sk.filter(x => x.tool==="hl").forEach(x => drawStroke(ctx, x)); sk.filter(x => x.tool!=="hl").forEach(x => drawStroke(ctx, x)); }
 }
+
+/* ---- libro dentro la sessione di studio ---- */
+function bookPane(b){
+  const col = document.createElement("div"); col.className = "sd-col sd-bookcol";
+  col.innerHTML = `<div class="sd-colh"><span class="pk-ic" style="color:${bookColor(b)}">${ico("book")}</span><span class="nm">${esc(b.title)}</span><span class="sd-pgn"></span><button class="iconbtn sd-pb" data-pg="-1" title="${esc(t("rdPrev"))}">${ico("left")}</button><button class="iconbtn sd-pb" data-pg="1" title="${esc(t("rdNext"))}">${ico("right")}</button></div><div class="sd-scroll sd-bscroll"><div class="sd-binner"></div></div>${sdHandle()}`;
+  const P = {b, col, pdf:null, text:null, img:null, W:0, els:[], rendered:new Map(), tasks:new Map(), gen:0, io:null, cur:0, ready:false, dead:false};
+  col._pane = P; col._item = {t:"b", id:b.id};
+  const sc = col.querySelector(".sd-scroll");
+  col.querySelectorAll("[data-pg]").forEach(btn => btn.onclick = () => paneGo(P, P.cur + (+btn.dataset.pg)));
+  let raf = 0;
+  sc.addEventListener("scroll", () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; paneCur(P); }); });
+  (async () => {
+    try {
+      const rec = await DB.get("bookfiles", b.id);
+      if (b.kind==="pdf"){ if (!rec || !rec.blob) throw new Error("file"); P.pdf = await openPdf(new Uint8Array(await rec.blob.arrayBuffer())); }
+      else if (b.kind==="image"){ if (!rec || !rec.blob) throw new Error("file"); P.img = URL.createObjectURL(rec.blob); }
+      else { let pages = BOOKTEXT.get(b.id); if (!pages){ const r = await DB.get("booktext", b.id); pages = r ? r.pages : []; BOOKTEXT.set(b.id, pages); } P.text = pages; }
+    } catch (e) { console.error(e); sc.innerHTML = `<div class="sd-empty">${esc(t("bkErr", {s:b.title}))}</div>`; return; }
+    if (P.dead){ paneDestroy(P); return; }
+    const inner = col.querySelector(".sd-binner"), frag = document.createDocumentFragment();
+    P.els = b.pages.map((sz, i) => { const d = document.createElement("div"); d.className = "rd-page"; d.dataset.p = i; d.innerHTML = `<div class="rd-content"></div><div class="rd-annot"></div><span class="rd-num">${i+1}</span>`;
+      const layer = d.querySelector(".rd-annot"); (b.items||[]).filter(it => it.p===i).forEach(it => { const x = document.createElement("div"); x.className = "tx-box ro"; x.style.left = it.x*100 + "%"; x.style.top = it.y*100 + "%"; x.style.width = it.w*100 + "%"; x.textContent = it.text; layer.appendChild(x); });
+      frag.appendChild(d); return d; });
+    inner.appendChild(frag);
+    P.io = new IntersectionObserver(ents => ents.forEach(en => { const i = +en.target.dataset.p; if (en.isIntersecting) paneRender(P, i); else if (b.kind==="pdf") paneUnrender(P, i); }), {root:sc, rootMargin:"900px 0px"});
+    P.ready = true; paneLayout(P, true);
+    const start = Math.max(0, Math.min(P.els.length - 1, b.lastPage || 0));
+    requestAnimationFrame(() => { sc.scrollTop = P.els[start].offsetTop - 8; paneCur(P, true); });
+  })();
+  return col;
+}
+function paneLayout(P, force){
+  if (!P.ready || P.dead) return;
+  const sc = P.col.querySelector(".sd-scroll"), W = Math.max(120, Math.min(1000, sc.clientWidth - 18));
+  if (!force && Math.abs(W - P.W) < 2) return;
+  const keep = P.els[P.cur] ? {p:P.cur, f:(sc.scrollTop - P.els[P.cur].offsetTop) / Math.max(1, P.els[P.cur].offsetHeight)} : null;
+  P.W = W; P.col.querySelector(".sd-binner").style.setProperty("--rdW", W + "px");
+  P.els.forEach((d, i) => { const [w, h] = P.b.pages[i] || P.b.pages[0]; d.style.width = W + "px"; d.style.height = Math.round(W * h / w) + "px"; });
+  P.gen++; P.rendered.clear();
+  P.els.forEach(d => { P.io.unobserve(d); P.io.observe(d); });
+  if (keep && !force) sc.scrollTop = P.els[keep.p].offsetTop + keep.f * P.els[keep.p].offsetHeight;
+}
+function paneRender(P, i){
+  const b = P.b, el = P.els[i]; if (!el || P.dead || P.rendered.get(i)===P.W) return;
+  P.rendered.set(i, P.W);
+  const ct = el.querySelector(".rd-content");
+  if (b.kind==="image"){ if (!ct.firstChild) ct.innerHTML = `<img src="${P.img}" alt="">`; return; }
+  if (b.kind!=="pdf"){ if (!ct.firstChild) ct.innerHTML = `<div class="rd-text">${esc((P.text||[])[i] || "")}</div>`; return; }
+  const gen = P.gen, W = P.W;
+  P.pdf.getPage(i+1).then(pg => {
+    if (gen!==P.gen || P.dead || P.rendered.get(i)!==W) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), base = pg.getViewport({scale:1}), vp = pg.getViewport({scale:W / base.width * dpr});
+    const c = document.createElement("canvas"); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+    const task = pg.render({canvasContext:c.getContext("2d"), viewport:vp}); P.tasks.set(i, task);
+    task.promise.then(() => { P.tasks.delete(i); if (gen!==P.gen || P.dead || P.rendered.get(i)!==W){ c.width = 0; return; } const old = ct.querySelector("canvas"); if (old){ old.width = 0; old.remove(); } ct.appendChild(c); }).catch(() => { P.tasks.delete(i); c.width = 0; });
+  }).catch(() => {});
+}
+function paneUnrender(P, i){
+  P.rendered.delete(i);
+  const task = P.tasks.get(i); if (task){ try { task.cancel(); } catch (e) {} P.tasks.delete(i); }
+  const c = P.els[i] && P.els[i].querySelector(".rd-content canvas"); if (c){ c.width = 0; c.height = 0; c.remove(); }
+}
+function paneCur(P, force){
+  if (!P.ready || !P.els.length) return;
+  const sc = P.col.querySelector(".sd-scroll"), y = sc.scrollTop + sc.clientHeight * 0.35; let lo = 0, hi = P.els.length - 1, ans = 0;
+  while (lo <= hi){ const m = (lo + hi) >> 1; if (P.els[m].offsetTop <= y){ ans = m; lo = m + 1; } else hi = m - 1; }
+  if (ans!==P.cur || force){ P.cur = ans; P.b.lastPage = ans; }
+  P.col.querySelector(".sd-pgn").textContent = `${P.cur + 1} / ${P.els.length}`;
+}
+function paneGo(P, i){ if (!P.ready) return; i = Math.max(0, Math.min(P.els.length - 1, i)); P.col.querySelector(".sd-scroll").scrollTo({top:P.els[i].offsetTop - 8, behavior:"smooth"}); P.cur = i; paneCur(P, true); }
+function paneDestroy(P){
+  P.dead = true;
+  if (P.io){ P.io.disconnect(); P.io = null; }
+  P.tasks.forEach(tk => { try { tk.cancel(); } catch (e) {} }); P.tasks.clear();
+  if (P.pdf){ try { P.pdf.destroy(); } catch (e) {} P.pdf = null; }
+  if (P.img){ URL.revokeObjectURL(P.img); P.img = null; }
+  if (P.ready) DB.put("books", P.b);
+}
+function sdDestroyPanes(){ document.querySelectorAll("#sdCols .sd-col").forEach(c => { if (c._pane) paneDestroy(c._pane); }); }
+
+/* ---- spostare i riquadri tenendo premuta la barretta ---- */
+$("#sdCols").addEventListener("pointerdown", (e) => {
+  const h = e.target.closest(".sd-handle"); if (!h || e.button > 0) return;
+  const cols = $("#sdCols"), col = h.closest(".sd-col");
+  if (cols.querySelectorAll(".sd-col").length < 2){ toast(t("stDragOne"), null, null, 1800); return; }
+  e.preventDefault();
+  const sx = e.clientX, sy = e.clientY; let active = false;
+  const start = () => { if (active) return; active = true; clearTimeout(timer); col.classList.add("dragging"); cols.classList.add("drag-on"); if (navigator.vibrate && e.pointerType!=="mouse") try { navigator.vibrate(15); } catch (er) {} };
+  const timer = setTimeout(start, e.pointerType==="mouse" ? 160 : 320);
+  const mv = (ev) => {
+    if (!active){ if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) start(); else return; }
+    const vertical = getComputedStyle(cols).flexDirection.startsWith("column");
+    const all = [...cols.querySelectorAll(".sd-col")], ci = all.indexOf(col);
+    for (const o of all){ if (o===col) continue;
+      const r = o.getBoundingClientRect();
+      if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) continue;
+      const oi = all.indexOf(o), mid = vertical ? r.top + r.height/2 : r.left + r.width/2, pos = vertical ? ev.clientY : ev.clientX;
+      if (oi > ci && pos > mid) cols.insertBefore(col, o.nextSibling);
+      else if (oi < ci && pos < mid) cols.insertBefore(col, o);
+      break; }
+  };
+  const up = () => {
+    clearTimeout(timer); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+    col.classList.remove("dragging"); cols.classList.remove("drag-on");
+    if (active && ST){ ST.items = [...cols.querySelectorAll(".sd-col")].map(c => c._item).filter(Boolean); stStore(); }
+  };
+  window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+});
+
 const sdRO = new ResizeObserver(() => { document.querySelectorAll("#sdCols .sd-col").forEach(fitViewer); });
 function studyShow(){
   closeMenu(); closeDialog(); document.body.classList.remove("side-open");
   sdLabels();
-  const cols = $("#sdCols"); cols.innerHTML = "";
-  const notes = (ST.notes||[]).map(id => NOTES.find(n => n.id===id && !n.deleted)).filter(Boolean);
-  if (notes.length) notes.forEach(n => cols.appendChild(noteViewer(n)));
-  else cols.innerHTML = `<div class="sd-empty">${ico("book","style='width:44px;height:44px;opacity:.6'")}<span>${esc(t("stEmptyCols"))}</span></div>`;
+  const cols = $("#sdCols"); sdDestroyPanes(); cols.innerHTML = "";
+  stItems(ST).forEach(it => {
+    if (it.t==="b"){ const b = BOOKS.find(x => x.id===it.id && !x.deleted); if (b) cols.appendChild(bookPane(b)); }
+    else { const n = NOTES.find(x => x.id===it.id && !x.deleted); if (n) cols.appendChild(noteViewer(n)); }
+  });
+  if (!cols.children.length) cols.innerHTML = `<div class="sd-empty">${ico("book","style='width:44px;height:44px;opacity:.6'")}<span>${esc(t("stEmptyCols"))}</span></div>`;
   $("#sdSchema").value = ST.schema || "";
   $("#sdSchemaBox").classList.toggle("hidden", !ST.schema);
   $("#sdSchemaBtn").classList.toggle("on", !!ST.schema);
@@ -3538,6 +3782,7 @@ function studyShow(){
   const recent = [...TREES].sort((a,b) => a.ended - b.ended).slice(-24);
   $("#sdMini").innerHTML = forestHTML(recent);
   $("#study").classList.remove("hidden");
+  ST._br = stPhase(ST, Date.now()).onBreak;
   sdRO.disconnect(); sdRO.observe(cols);
   requestAnimationFrame(() => document.querySelectorAll("#sdCols .sd-col").forEach(fitViewer));
   clearInterval(stTick); stTick = setInterval(studyTickFn, 500); studyTickFn();
@@ -3545,18 +3790,35 @@ function studyShow(){
 let stTitle = null;
 function studyTickFn(){
   if (!ST) return;
-  const now = Date.now(), rem = Math.max(0, ST.end - now), total = ST.end - ST.start, prog = Math.min(1, (now - ST.start) / total);
-  const sec = Math.ceil(rem / 1000), h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-  const txt = (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(s).padStart(2, "0");
+  const now = Date.now(), ph = stPhase(ST, now), prog = Math.min(1, ph.studied / ph.total);
+  if (ph.studied >= ph.total || now >= ST.end){ studyFinish(true); return; }
+  const onBreak = ph.onBreak;
+  const txt = onBreak ? fmtClock(ph.breakLeft) : fmtClock(ph.total - ph.studied);
   $("#sdTimer").textContent = txt; $("#sdBar").style.width = (prog * 100).toFixed(2) + "%";
+  $("#sdLbl").textContent = onBreak ? t("stPauseLeft") : t("stLeft");
+  $("#sdSub").textContent = !onBreak && ph.nextBreakIn ? t("stNextBreak", {t:fmtClock(ph.nextBreakIn)}) : "";
+  $("#sdResume").classList.toggle("hidden", !onBreak);
+  $("#study").classList.toggle("on-break", onBreak);
+  $("#sdGrowL").textContent = onBreak ? t("stBreakTree") : t("stGrowing");
   const tr = $("#sdGrow .tree"); if (tr) tr.style.transform = `scale(${(0.14 + 0.86 * prog).toFixed(3)})`;
-  if (stTitle===null) stTitle = document.title; document.title = "⏱ " + txt + " · EasyStudy";
+  if (stTitle===null) stTitle = document.title; document.title = (onBreak ? "☕ " : "⏱ ") + txt + " · EasyStudy";
+  if (ST._br !== onBreak){ ST._br = onBreak; playChime(onBreak); if (onBreak) toast(t("stBreakStart"), null, null, 4000); else savedBanner(t("stBreakEnd"), 1600); }
   if (now - ST.last > 10000){ ST.last = now; ST.schema = $("#sdSchema").value; stStore(); }
-  if (rem <= 0) studyFinish(true);
+}
+function playChime(down){
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; const ac = stAudio || (AC ? (stAudio = new AC()) : null); if (!ac) return;
+    if (ac.state==="suspended") ac.resume();
+    const t0 = ac.currentTime + 0.05, seq = down ? [[784,0],[523.25,0.22]] : [[523.25,0],[784,0.16],[1046.5,0.32]];
+    seq.forEach(([f, at], i) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = "sine"; o.frequency.value = f; const s0 = t0 + at, len = i===seq.length-1 ? 0.7 : 0.25;
+      g.gain.setValueAtTime(0.0001, s0); g.gain.exponentialRampToValueAtTime(0.3, s0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s0 + len);
+      o.connect(g); g.connect(ac.destination); o.start(s0); o.stop(s0 + len + 0.05); });
+  } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (ST) studyTickFn(); });
 $("#sdSchema").addEventListener("input", () => { if (ST){ ST.schema = $("#sdSchema").value; clearTimeout(ST._t); ST._t = setTimeout(stStore, 500); } });
 $("#sdSchemaBtn").onclick = () => { const box = $("#sdSchemaBox"), on = box.classList.toggle("hidden"); $("#sdSchemaBtn").classList.toggle("on", !on); if (!on) $("#sdSchema").focus(); requestAnimationFrame(() => document.querySelectorAll("#sdCols .sd-col").forEach(fitViewer)); };
+$("#sdResume").onclick = () => { if (!ST) return; const ph = stPhase(ST, Date.now()); if (!ph.onBreak) return; ST.start -= ph.breakLeft; ST.end -= ph.breakLeft; stStore(); studyTickFn(); };
 $("#sdTools").onclick = (e) => { e.stopPropagation(); showMenu(e.currentTarget, [{head:t("stTools")}, {label:"Google NotebookLM", icon:"spark", action:nlmDialog}]); };
 function nlmDialog(){
   dialog({title:t("nlmT"), html:`<p>${esc(t("nlmText"))}</p><p class="err nlm-warn">${ico("tree")}<span>${esc(t("nlmWarn"))}</span></p>`,
@@ -3566,16 +3828,19 @@ $("#sdStop").onclick = () => {
   dialog({title:t("stStopT"), html:`<div class="dead-prev">${treeSVG(0, false)}</div><p>${esc(t("stStopQ"))}</p>`,
     buttons:[{label:t("stKeep"), cls:"ghost"}, {label:t("stStop"), cls:"danger", onClick:()=>{ setTimeout(() => studyFinish(false), 0); }}]});
 };
-function studySubjects(noteIds){ const out = []; (noteIds||[]).forEach(id => { const n = NOTES.find(x => x.id===id); const s = n && getSubject(n.subjectId); const nm = s ? subjName(s) : null; if (nm && !out.includes(nm)) out.push(nm); }); return out; }
+function studySubjects(items){ const out = []; stItems({items}).forEach(it => { let nm = null;
+  if (it.t==="b"){ const b = BOOKS.find(x => x.id===it.id); nm = b ? bookSubj(b) : null; }
+  else { const n = NOTES.find(x => x.id===it.id); const s = n && getSubject(n.subjectId); nm = s ? subjName(s) : null; }
+  if (nm && !out.includes(nm)) out.push(nm); }); return out; }
 async function saveStudyResult(st, alive, endTs){
-  const minutes = alive ? st.minutes : Math.max(0, Math.floor((Math.min(endTs, st.end) - st.start) / 60000));
-  const subs = studySubjects(st.notes);
+  const minutes = alive ? st.minutes : Math.max(0, Math.floor(stPhase(st, Math.min(endTs, st.end)).studied / 60000));
+  const subs = studySubjects(stItems(st));
   const tree = {id:uid(), kind:st.kind, alive, minutes, started:st.start, ended:endTs, subjects:subs};
   TREES.push(tree); await DB.put("trees", tree);
   let schemaSaved = false;
   const txt = String(st.schema || "").trim();
   if (txt){
-    let title = (subs.length ? subs.join(", ") : t("scDefault")) + ", " + dayMonth(st.start);
+    const title = (subs.length ? subs.join(", ") : t("scDefault")) + ", " + dayMonth(st.start);
     const sc = {id:uid(), title, text:txt, created:endTs, modified:endTs, treeId:tree.id};
     SCHEMAS.push(sc); await DB.put("schemas", sc); schemaSaved = true;
   }
@@ -3587,8 +3852,8 @@ async function studyFinish(alive){
   ST.schema = $("#sdSchema").value;
   const st = ST; ST = null; stStore();
   const res = await saveStudyResult(st, alive, Date.now());
-  closeDialog(); closeMenu(); sdRO.disconnect();
-  $("#study").classList.add("hidden"); $("#sdCols").innerHTML = "";
+  closeDialog(); closeMenu(); sdRO.disconnect(); sdDestroyPanes();
+  $("#study").classList.add("hidden"); $("#study").classList.remove("on-break"); $("#sdCols").innerHTML = "";
   if (stTitle!==null){ document.title = stTitle; stTitle = null; }
   go("study", null, true);
   if (alive){
@@ -3596,6 +3861,7 @@ async function studyFinish(alive){
     dialog({title:t("stDone"), html:`<div class="done-tree">${treeSVG(res.tree.kind, true, "pop")}</div><p style="text-align:center">${esc(t("stDoneT", {m:st.minutes}))}</p>${res.schemaSaved?`<p class="hint" style="text-align:center">${esc(t("stDoneSc"))}</p>`:""}`, buttons:[{label:t("close")}]});
   } else toast(t("stStopped"));
 }
+
 function playStudyDone(){
   let delay = 0;
   try {
