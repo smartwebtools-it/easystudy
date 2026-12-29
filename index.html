@@ -1300,7 +1300,7 @@ function renderSidebar(){
   const live = liveNotes();
   $("#subjectNav").innerHTML = sortedSubjects().map(s => {
     const n = live.filter(x=>x.subjectId===s.id).length;
-    return `<button class="nav-item${state.view==="subject"&&state.subjectId===s.id?" active":""}" data-sid="${s.id}"><span class="dot" style="background:${subjColor(s)}"></span><span class="nm">${esc(subjName(s))}</span><span class="cnt">${n}</span></button>`;
+    return `<button class="nav-item${state.view==="subject"&&state.subjectId===s.id?" active":""}" data-sid="${esc(s.id)}"><span class="dot" style="background:${subjColor(s)}"></span><span class="nm">${esc(subjName(s))}</span><span class="cnt">${n}</span></button>`;
   }).join("");
   ["home","study","books","trash","settings"].forEach(v => document.querySelector(`[data-go="${v}"]`).classList.toggle("active", state.view===v));
 }
@@ -1370,12 +1370,12 @@ function rowsHTML(list, q, showSubject){
   const head = `<div class="lhead"><span>${esc(t("colTitle"))}</span><span class="badge-cell">${showSubject?esc(t("colSubject")):""}</span><span>${esc(t("colCreated"))}</span><span>${esc(t("colModified"))}</span><span></span></div>`;
   return head + list.map((n,i) => {
     const s = getSubject(n.subjectId);
-    return `<div class="row${q&&i===state.sel?" sel":""}" data-nid="${n.id}">
+    return `<div class="row${q&&i===state.sel?" sel":""}" data-nid="${esc(n.id)}">
       <div><div class="r-title">${highlight(n.title,q)}</div><div class="r-snip">${highlight(snippet(n,q),q)}</div><div class="r-mobile">${showSubject&&s?esc(subjName(s))+" · ":""}${fmtDate(n.modified)}</div></div>
       <div class="badge-cell">${showSubject&&s?`<span class="badge"><span class="dot" style="background:${subjColor(s)}"></span>${esc(subjName(s))}</span>`:""}</div>
       <div class="r-date" title="${esc(t("colCreated"))}">${fmtDate(n.created)}</div>
       <div class="r-date" title="${esc(t("colModified"))}">${fmtDate(n.modified)}</div>
-      <button class="iconbtn r-more" data-more="${n.id}" title="${esc(t("menu"))}">${ico("dots")}</button>
+      <button class="iconbtn r-more" data-more="${esc(n.id)}" title="${esc(t("menu"))}">${ico("dots")}</button>
     </div>`;
   }).join("");
 }
@@ -1501,7 +1501,7 @@ function renderTrash(){
   const booksHTML = blist.length ? `<div class="sec-title" style="margin-top:24px">${esc(t("trashBooks"))}</div><div class="list"><div class="lhead trow"><span>${esc(t("bkTitle"))}</span><span class="badge-cell">${esc(t("colSubject"))}</span><span>${esc(t("deletedOn"))}</span><span></span><span></span></div>` + blist.map(b => `<div class="row trow" style="cursor:default"><div><div class="r-title">${esc(b.title)}</div><div class="r-snip">${esc(bookPagesLabel(b))}</div></div>
       <div class="badge-cell"><span class="badge"><span class="dot" style="background:${bookColor(b)}"></span>${esc(bookSubj(b))}</span></div>
       <div class="r-date">${fmtDate(b.deleted)}</div><div class="r-date">${esc(leftOf(b.deleted))}</div>
-      <button class="btn small" data-brestore="${b.id}">${ico("restore")}${esc(t("restore"))}</button></div>`).join("") + `</div>` : "";
+      <button class="btn small" data-brestore="${esc(b.id)}">${ico("restore")}${esc(t("restore"))}</button></div>`).join("") + `</div>` : "";
   const any = list.length || blist.length;
   v.innerHTML = `<div class="page"><div class="page-head">${burger()}<h1>${esc(t("trash"))}</h1><span class="spacer"></span>
     ${any?`<button class="btn small ghost" id="trRestoreAll">${ico("restore")}${esc(t("restoreAll"))}</button><button class="btn small danger" id="trEmpty">${ico("trash")}${esc(t("emptyTrash"))}</button>`:""}</div>
@@ -1512,7 +1512,7 @@ function renderTrash(){
       return `<div class="row trow" style="cursor:default"><div><div class="r-title">${esc(n.title)}</div><div class="r-snip">${esc(snippet(n,""))}</div></div>
       <div class="badge-cell"><span class="badge">${esc(n.subjectName ? (n.subjectCatalog!=null&&CATALOG[n.subjectCatalog]?CATALOG[n.subjectCatalog][LANGS.indexOf(S.lang)]:n.subjectName) : "—")}</span></div>
       <div class="r-date">${fmtDate(n.deleted)}</div><div class="r-date">${esc(left===1?t("dayLeft"):t("daysLeft",{n:left}))}</div>
-      <button class="btn small" data-restore="${n.id}">${ico("restore")}${esc(t("restore"))}</button></div>`; }).join("") : `<div class="empty">${esc(t("trashEmpty"))}</div>`}</div>`}${booksHTML}</div>`;
+      <button class="btn small" data-restore="${esc(n.id)}">${ico("restore")}${esc(t("restore"))}</button></div>`; }).join("") : `<div class="empty">${esc(t("trashEmpty"))}</div>`}</div>`}${booksHTML}</div>`;
   v.querySelectorAll("[data-restore]").forEach(b => b.onclick = async () => { await restoreNote(NOTES.find(n=>n.id===b.dataset.restore)); toast(t("restored")); renderTrash(); renderSidebar(); });
   v.querySelectorAll("[data-brestore]").forEach(b => b.onclick = async () => { await restoreBook(BOOKS.find(x=>x.id===b.dataset.brestore)); toast(t("restored")); renderTrash(); renderSidebar(); });
   const ra = v.querySelector("#trRestoreAll"); if (ra) ra.onclick = async () => { for (const n of list) await restoreNote(n); for (const b of blist) await restoreBook(b); toast(t("restored")); renderTrash(); renderSidebar(); };
@@ -1560,11 +1560,14 @@ function applyTheme(){ document.documentElement.dataset.theme = S.theme; if (sta
 function applyAccent(){ const a = ACCENTS[S.accent] || ACCENTS.orange, st = document.documentElement.style; st.setProperty("--blue", a[0]); st.setProperty("--blue-h", a[1]); st.setProperty("--acc-rgb", a[2]); st.setProperty("--acc-l", a[3]); const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = a[0]; }
 function applyLang(){ document.documentElement.lang = S.lang; setupEditorLabels(); if (typeof examLabels==="function") examLabels(); }
 
+/* Gli identificativi che arrivano da un file importato devono essere semplici: se no il file viene rifiutato. */
+const SAFE_ID = /^[A-Za-z0-9_.:-]{1,80}$/;
 $("#importFile").onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ""; if (!f) return;
   try {
     const data = JSON.parse(await f.text());
     if (!data || !["EasyStudy","EasyNotes"].includes(data.app) || !Array.isArray(data.notes)) throw 0;
+    for (const l of [data.subjects, data.notes, data.trees, data.schemas]) for (const x of (Array.isArray(l)?l:[])) if (x && x.id && !SAFE_ID.test(String(x.id))) throw 0;
     let count = 0;
     for (const s of (data.subjects||[])){
       if (!s || !s.id) continue;
@@ -3094,9 +3097,9 @@ function renderBooks(keepInput){
   renderBookList();
 }
 function bookCard(b, q){
-  return `<div class="bk-card" data-bid="${b.id}" title="${esc(b.title)}"><div class="bk-cover">${b.cover?`<img src="${b.cover}" alt="" loading="lazy">`:ico("book")}</div>
+  return `<div class="bk-card" data-bid="${esc(b.id)}" title="${esc(b.title)}"><div class="bk-cover">${b.cover?`<img src="${b.cover}" alt="" loading="lazy">`:ico("book")}</div>
     <div class="bk-info"><div class="bk-title">${highlight(b.title, q)}</div><div class="bk-meta"><span class="dot" style="background:${bookColor(b)}"></span><span class="bk-sn">${highlight(bookSubj(b), q)}</span></div><div class="bk-meta">${esc(bookPagesLabel(b))}</div></div>
-    <button class="iconbtn bk-more" data-bmore="${b.id}" title="${esc(t("menu"))}">${ico("dots")}</button></div>`;
+    <button class="iconbtn bk-more" data-bmore="${esc(b.id)}" title="${esc(t("menu"))}">${ico("dots")}</button></div>`;
 }
 function bookContentHits(q){
   const terms = norm(q).split(/\s+/).filter(Boolean); if (!terms.length) return [];
@@ -3459,7 +3462,7 @@ async function rdCloseSide(){
 $("#rdNewNote").onclick = () => rdOpenSide(null);
 $("#rdOpenNote").onclick = () => {
   const all = liveNotes().sort((a,b)=>(b.opened||b.modified)-(a.opened||a.modified));
-  const rows = (q) => { const list = q.trim() ? searchNotes(liveNotes(), q) : all; if (!list.length) return `<div class="empty">${esc(all.length ? t("noResults") : t("rdNoNotes"))}</div>`; return list.slice(0, 80).map(n => { const s = getSubject(n.subjectId); return `<button class="pick-note" data-pn="${n.id}"><span class="dot" style="background:${s?subjColor(s):"#888"}"></span><span class="pt">${highlight(n.title, q)}</span><span class="badge">${esc(subjName(s))}</span></button>`; }).join(""); };
+  const rows = (q) => { const list = q.trim() ? searchNotes(liveNotes(), q) : all; if (!list.length) return `<div class="empty">${esc(all.length ? t("noResults") : t("rdNoNotes"))}</div>`; return list.slice(0, 80).map(n => { const s = getSubject(n.subjectId); return `<button class="pick-note" data-pn="${esc(n.id)}"><span class="dot" style="background:${s?subjColor(s):"#888"}"></span><span class="pt">${highlight(n.title, q)}</span><span class="badge">${esc(subjName(s))}</span></button>`; }).join(""); };
   dialog({title:t("rdPick"), wide:true, html:`<input class="field" id="pnQ" type="search" autocomplete="off" placeholder="${esc(t("rdPickQ"))}"><div class="pick pick-notes" id="pnList">${rows("")}</div>`, buttons:[{label:t("cancel"), cls:"ghost"}],
     onOpen:(ov)=>{ const q = ov.querySelector("#pnQ"), l = ov.querySelector("#pnList");
       q.addEventListener("input", () => { l.innerHTML = rows(q.value); });
@@ -3528,7 +3531,7 @@ function renderStudy(){
     <div class="sec-title" style="margin-top:22px">${esc(t("stForest"))}</div>
     <div class="forest-card">${trees.length ? `<div class="forest">${forestHTML(trees.slice(-240))}</div><div class="forest-stats">${esc(t("stStats", {a:alive.length, d:trees.length - alive.length, h:fmtMins(mins)}))}</div>` : `<div class="forest-empty">${treeSVG(0, true, "ghost")}<span>${esc(t("stForestEmpty"))}</span></div>`}</div>
     <div class="sec-title">${esc(t("stSchemas"))}</div>
-    <div class="list" id="scList">${sc.length ? sc.map(s => `<div class="row sc-row" data-sc="${s.id}"><div><div class="r-title">${esc(s.title)}</div><div class="r-snip">${esc(s.text.replace(/\s+/g, " ").slice(0, 160))}</div></div><div class="badge-cell"></div><div class="r-date">${fmtDate(s.created)}</div><div class="r-date">${fmtDate(s.modified)}</div><button class="iconbtn" data-scmore="${s.id}" title="${esc(t("menu"))}">${ico("dots")}</button></div>`).join("") : `<div class="empty">${esc(t("stSchemasEmpty"))}</div>`}</div>
+    <div class="list" id="scList">${sc.length ? sc.map(s => `<div class="row sc-row" data-sc="${esc(s.id)}"><div><div class="r-title">${esc(s.title)}</div><div class="r-snip">${esc(s.text.replace(/\s+/g, " ").slice(0, 160))}</div></div><div class="badge-cell"></div><div class="r-date">${fmtDate(s.created)}</div><div class="r-date">${fmtDate(s.modified)}</div><button class="iconbtn" data-scmore="${esc(s.id)}" title="${esc(t("menu"))}">${ico("dots")}</button></div>`).join("") : `<div class="empty">${esc(t("stSchemasEmpty"))}</div>`}</div>
   </div>`;
   v.querySelector("#stPlantBtn").onclick = () => studySetup();
   v.querySelector("#scList").onclick = (e) => {
